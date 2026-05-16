@@ -42,25 +42,31 @@ def cmd_init(args: argparse.Namespace) -> int:
     out = Path(args.out or f"corpus/{plugin_root.name}")
     cards_dir = out / "cards"
 
-    if args.draft_live:
-        # The SDK generator is METERED — gated exactly like the eval suite;
-        # never spent silently / autonomously.
+    # PIVOT: the agent IS the primary semantic designer (the spine). The
+    # StaticAnalyzer is now an EXPLICIT $0 fallback, selected only via
+    # --no-llm. The agent path is METERED, so it is never spent silently —
+    # without explicit confirmation we STOP (we do NOT silently fall back to
+    # static, which would misrepresent what produced the corpus).
+    if args.no_llm:
+        print(p.dim("  --no-llm: explicit $0 StaticAnalyzer FALLBACK "
+                     "(deterministic; not the primary agent designer)."))
+        analyzer = StaticAnalyzer()
+    else:
         if not (args.yes or os.environ.get("ASSAY_CONFIRM_SPEND") == "1"):
-            print(p.warn("--draft-live uses a METERED Claude Agent SDK call. "
-                         "confirm with --yes (or ASSAY_CONFIRM_SPEND=1)."))
-            print(p.dim("  $0 alternative: omit --draft-live (StaticAnalyzer "
-                        "reads the real plugin deterministically)."))
+            print(p.warn("agent-primary designer is METERED (Claude Agent "
+                         "SDK). confirm with --yes (or ASSAY_CONFIRM_SPEND=1) "
+                         "to run the primary designer."))
+            print(p.dim("  explicit $0 alternative: `assay init --no-llm` "
+                        "(StaticAnalyzer fallback). NOT silently substituted."))
             return 0
         # Claude-only (user directive / DECISIONS §10.5): same-family is
         # HONESTLY STAMPED "directional only", never auto-upgraded. The moat
-        # is the deterministic oracle, not the generator family.
+        # is the deterministic oracle (classify_checks), not the generator.
         sut = "claude-opus-4-7"
         dirn = drafter_directionality(args.generator_model, sut, sut)
-        print(p.faint(f"  drafter directionality: {dirn}"))
+        print(p.faint(f"  agent-primary designer · directionality: {dirn}"))
         analyzer = SdkAgentAnalyzer(args.generator_model, allow_spend=True,
                                     judge_model=sut, sut_model=sut)
-    else:
-        analyzer = StaticAnalyzer()
 
     drafts = analyze_plugin(plugin_root, analyzer)
     write_cards(drafts, cards_dir)
@@ -210,13 +216,17 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("init", help="auto-draft the corpus (you never write JSONL)")
     pi.add_argument("--plugin", required=True)
     pi.add_argument("--out", default=None)
+    pi.add_argument("--no-llm", action="store_true",
+                    help="explicit $0 StaticAnalyzer FALLBACK (default is the "
+                         "agent-primary semantic designer, which is metered)")
     pi.add_argument("--draft-live", action="store_true",
-                    help="use the metered SDK generator (default: $0 static)")
+                    help="deprecated alias (agent is now the default primary "
+                         "designer; this flag is a no-op)")
     pi.add_argument("--generator-model", default="claude-haiku-4-5",
                     help="claude-only generator (same-family ⇒ honestly "
                          "stamped 'directional only', never auto-upgraded)")
     pi.add_argument("--yes", action="store_true",
-                    help="confirm the metered --draft-live spend")
+                    help="confirm the metered agent-primary designer spend")
     pi.set_defaults(fn=cmd_init)
 
     pr = sub.add_parser("run", help="run the harness (gates $0; live suite gated)")

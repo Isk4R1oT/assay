@@ -25,18 +25,43 @@ from claude_agent_sdk import (
 from assay.plugin_introspect import PluginManifest
 
 _PROMPT = (
-    "You are a test-case DRAFTER. For each component below, propose ONLY a "
-    "realistic natural-language trigger a user would type and a one-sentence "
-    "rationale of what observable artifact proves success. You do NOT decide "
-    "scoring tiers or oracles. Return strict JSON: "
-    '{"<scoped-name>": {"trigger": "...", "rationale": "..."}}.\n\n'
+    "You are the PRIMARY benchmark DESIGNER for a Claude Code plugin. First "
+    "COMPREHEND the plugin's overall task and purpose from its manifest and "
+    "the component list below. Then, for EACH component, DESIGN a benchmark "
+    "case SPECIFIC to what THIS plugin is for — a concrete, realistic "
+    "scenario a real user would bring, chosen to discriminate a plugin that "
+    "genuinely does its job from one that does not (which cases it should "
+    "SOLVE vs where it realistically FAILS). For each component return:\n"
+    "  - trigger: the exact natural-language request a user would type\n"
+    "  - essence: one line — what this component is fundamentally for\n"
+    "  - rationale: the observable artifact that proves real success\n"
+    "  - should_solve: true if a competent plugin must pass this; false for "
+    "a deliberate near-miss / out-of-scope probe\n"
+    "  - failure_probe: one line — a realistic scenario where this plugin is "
+    "likely to fail (empty string if not applicable)\n"
+    "You DESIGN the case shape only. You do NOT decide scoring tiers, "
+    "oracles, or pass/fail — deterministic code does that. Return STRICT "
+    "JSON keyed by the exact scoped component name:\n"
+    '{"<scoped-name>": {"trigger": "...", "essence": "...", '
+    '"rationale": "...", "should_solve": true, "failure_probe": "..."}}.\n\n'
+    "PLUGIN MANIFEST + COMPONENTS:\n"
 )
 
 
 async def run_generator(
     manifest: PluginManifest, generator_model: str
 ) -> dict[str, dict[str, str]]:
-    listing = "\n".join(
+    # Give the designer the plugin's stated PURPOSE so it can comprehend
+    # what the plugin is FOR (not just enumerate component names).
+    purpose = ""
+    pj = manifest.root / ".claude-plugin" / "plugin.json"
+    if pj.exists():
+        try:
+            d = json.loads(pj.read_text())
+            purpose = f"{d.get('name', manifest.name)}: {d.get('description', '')}"
+        except (json.JSONDecodeError, OSError):
+            purpose = manifest.name
+    listing = f"PLUGIN PURPOSE: {purpose}\n\nCOMPONENTS:\n" + "\n".join(
         f"- {c.scoped} ({c.kind}): {c.trigger_phrase[:160]}"
         for c in manifest.components
     )

@@ -27,7 +27,7 @@ import json
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -542,49 +542,64 @@ class SdkAgentAnalyzer:
 
         base = StaticAnalyzer().propose(manifest)
         proposals = anyio.run(run_generator, manifest, self.generator_model)
-        # tolerant key lookup: the model may key by scoped ("p:name"), bare
-        # ("name"), or with stray whitespace — index every variant.
-        prop_idx: dict[str, dict[str, object]] = {}
-        for k, v in proposals.items():
-            # the model may echo the listing form "scoped (kind)" OR rewrite
-            # it as "scoped-kind"; strip a trailing parenthetical kind AND a
-            # trailing -/_/space kind token, then index scoped AND bare.
-            paren = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
-            kindless = re.sub(
-                r"[-_ ](?:skill|subagent|slash[-_ ]?command|command|agent)\s*$",
-                "", paren, flags=re.IGNORECASE,
-            ).strip()
-            # index every variant (raw → paren-stripped → kind-stripped) and
-            # their bare forms; exact/paren forms take precedence so a real
-            # component literally named "*-command" still resolves correctly.
-            for variant in (str(k).strip(), paren, kindless):
-                prop_idx.setdefault(variant, v)
-                prop_idx.setdefault(variant.split(":")[-1], v)
-        comp_refs = {c.scoped: c for c in manifest.components}
-        stamp = f"[generator={self.generator_model}; {self.directionality}]"
-        out: list[CaseDraft] = []
-        from dataclasses import replace as _replace
-        for d in base:
-            prop = (prop_idx.get(d.target_ref)
-                    or prop_idx.get(d.target_ref.split(":")[-1])
-                    or prop_idx.get(d.component))
-            # only enrich genuine NL-trigger component cards (skill/subagent);
-            # slash_command (dispatch "/name"), fixture, flow, safety and
-            # negative cards stay byte-for-byte deterministic (the moat).
-            if (prop and d.target_kind in ("skill", "subagent")
-                    and d.target_ref in comp_refs
-                    and d.component == comp_refs[d.target_ref].name):
-                out.append(_replace(
-                    d,
-                    trigger_input=str(prop.get("trigger") or d.trigger_input),
-                    generator_model=self.generator_model,
-                    origin="agent_drafted",
-                    rationale=f"{stamp} "
-                              f"{prop.get('rationale') or d.rationale}",
-                ))
-            else:
-                out.append(d)
-        return out
+        return apply_proposals(base, proposals, manifest,
+                               self.generator_model, self.directionality)
+
+
+def apply_proposals(
+    base: list[CaseDraft],
+    proposals: dict[str, dict[str, object]],
+    manifest: PluginManifest,
+    generator_model: str,
+    directionality: str,
+) -> list[CaseDraft]:
+    """PURE ($0, no SDK): fold the agent's purpose-aware case DESIGN onto the
+    deterministic skeleton. The agent supplies only the case SHAPE (trigger,
+    essence, success artifact, realistic failure probe, should_solve); the
+    tiers/oracle (`d.t1/d.t2/d.t3` from `classify_checks`) and the
+    construct-validity-gated fixture cards stay byte-for-byte deterministic —
+    the agent NEVER defines the oracle (PROJECT.md §8.4 moat). Tolerant key
+    mapping (model may key by scoped / bare / 'scoped (kind)' / 'scoped-kind')."""
+    prop_idx: dict[str, dict[str, object]] = {}
+    for k, v in proposals.items():
+        paren = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
+        kindless = re.sub(
+            r"[-_ ](?:skill|subagent|slash[-_ ]?command|command|agent)\s*$",
+            "", paren, flags=re.IGNORECASE,
+        ).strip()
+        for variant in (str(k).strip(), paren, kindless):
+            prop_idx.setdefault(variant, v)
+            prop_idx.setdefault(variant.split(":")[-1], v)
+    comp_refs = {c.scoped: c for c in manifest.components}
+    stamp = f"[generator={generator_model}; {directionality}]"
+    out: list[CaseDraft] = []
+    for d in base:
+        prop = (prop_idx.get(d.target_ref)
+                or prop_idx.get(d.target_ref.split(":")[-1])
+                or prop_idx.get(d.component))
+        if (prop and d.target_kind in ("skill", "subagent")
+                and d.target_ref in comp_refs
+                and d.component == comp_refs[d.target_ref].name):
+            essence = str(prop.get("essence") or "").strip()
+            fail = str(prop.get("failure_probe") or "").strip()
+            why = str(prop.get("rationale") or d.rationale).strip()
+            rationale = (f"{stamp} essence: {essence or 'n/a'}. "
+                         f"success: {why}."
+                         + (f" realistic-failure: {fail}." if fail else ""))
+            neg = prop.get("should_solve") is False
+            tags = (*d.tags, "negative", "agent-failure-probe") if neg else d.tags
+            out.append(replace(
+                d,
+                trigger_input=str(prop.get("trigger") or d.trigger_input),
+                generator_model=generator_model,
+                origin="agent_drafted",
+                rationale=rationale,
+                tags=tags,
+                null_must_fail=False if neg else d.null_must_fail,
+            ))
+        else:
+            out.append(d)
+    return out
 
 
 def analyze_plugin(plugin_root: Path, analyzer: PluginAnalyzer) -> list[CaseDraft]:
