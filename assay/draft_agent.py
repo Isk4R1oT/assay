@@ -546,11 +546,20 @@ class SdkAgentAnalyzer:
         # ("name"), or with stray whitespace — index every variant.
         prop_idx: dict[str, dict[str, object]] = {}
         for k, v in proposals.items():
-            # the model may key by the listing form "scoped (kind)"; strip a
-            # trailing parenthetical + whitespace, index scoped AND bare.
-            kk = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
-            prop_idx.setdefault(kk, v)
-            prop_idx.setdefault(kk.split(":")[-1], v)
+            # the model may echo the listing form "scoped (kind)" OR rewrite
+            # it as "scoped-kind"; strip a trailing parenthetical kind AND a
+            # trailing -/_/space kind token, then index scoped AND bare.
+            paren = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
+            kindless = re.sub(
+                r"[-_ ](?:skill|subagent|slash[-_ ]?command|command|agent)\s*$",
+                "", paren, flags=re.IGNORECASE,
+            ).strip()
+            # index every variant (raw → paren-stripped → kind-stripped) and
+            # their bare forms; exact/paren forms take precedence so a real
+            # component literally named "*-command" still resolves correctly.
+            for variant in (str(k).strip(), paren, kindless):
+                prop_idx.setdefault(variant, v)
+                prop_idx.setdefault(variant.split(":")[-1], v)
         comp_refs = {c.scoped: c for c in manifest.components}
         stamp = f"[generator={self.generator_model}; {self.directionality}]"
         out: list[CaseDraft] = []
