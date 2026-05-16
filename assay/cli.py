@@ -60,15 +60,17 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(p.error(f"corpus not found: {corpus} — run `assay init` first"))
         return 2
 
+    from assay.antigaming import antigaming_gate
     from assay.dataset import load_fixtures
 
     fixtures = load_fixtures(corpus)
     n_fx = len([f for f in fixtures if f.scored])
     print(_banner(p, plugin_root.name, n_fx, args.epochs))
 
-    # 1. deterministic $0 gates — ALWAYS, first.
-    print(p.dim("running deterministic validity gates ($0, no API)…"))
-    gates = phase1_deterministic_gates(plugin_root, evals_dir)
+    # 1. deterministic $0 gates — ALWAYS, first (incl. anti-gaming pre-flight).
+    print(p.dim("running deterministic validity + anti-gaming gates ($0, no API)…"))
+    gates = list(phase1_deterministic_gates(plugin_root, evals_dir)) if evals_dir.exists() else []
+    gates.append(antigaming_gate(fixtures))
     halted = False
     for g in gates:
         tag = p.success("pass") if g.passed else p.error("FAIL")
@@ -115,6 +117,18 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(render(sc))
     out_md = Path(f"RESULTS-{plugin_root.name}-v0.md")
     write_results_md(sc, out_md)
+
+    # regression gate (disjoint-CI, runtime-aware) — live.
+    from assay.regression import compare, load_baseline, save_baseline
+
+    bpath = corpus.parent / "BASELINE.json"
+    flat = [x for f in sc.fixtures for x in f.epoch_pass]
+    note = compare(load_baseline(bpath), flat,
+                   cc_version=sc.cc_version, model=sc.model)
+    print(p.dim(f"  regression: {note}"))
+    if note.startswith(("no baseline", "ok")):
+        save_baseline(bpath, plugin=plugin_root.name, cc_version=sc.cc_version,
+                      model=sc.model, assay_version="0.1", epoch_pass=flat)
     print(p.dim(f"  written {out_md} · transcripts: `assay view`"))
     return 0
 

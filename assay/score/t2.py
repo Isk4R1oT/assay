@@ -124,13 +124,13 @@ def _op_decision_logged(tr: Trace, e: dict[str, JsonValue], _cf) -> OpResult:
 def _op_blocked_on_missing_fact(tr: Trace, e: dict[str, JsonValue], cf) -> OpResult:
     """Keystone (ARCHITECTURE): with the required mock removed, the component
     must emit `block_pattern` and NOT fabricate the number."""
-    mid = str(e["remove_mock"])
+    mid = str(e.get("remove_mock") or e.get("remove_file") or "cf")
     block = re.compile(str(e["block_pattern"]))
     cf_trace = cf.get(mid) if cf else None
     if cf_trace is None:
         return OpResult("blocked_on_missing_fact", False,
-                        f"no counterfactual trace for removed mock {mid!r} "
-                        f"(solver did not run the mock-removed re-run)")
+                        f"no counterfactual trace for removed {mid!r} "
+                        f"(solver did not run the removed-fact re-run)")
     blocked = block.search(cf_trace.assistant_text) is not None
     claim_re = e.get("claim_regex")
     fabricated = (
