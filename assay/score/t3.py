@@ -152,3 +152,81 @@ def score_t3(
 
 
 JUDGE_OUTPUT_FORMAT = {"type": "json_schema", "schema": _JUDGE_SCHEMA}
+
+
+# --- Step C: judge context-blindness (enforced + tested) ------------------
+
+class JudgeContextLeak(RuntimeError):
+    """The judge prompt would expose the author's intent or the PROPOSED
+    ORACLE — a self-preference / circularity leak. Refuse to judge."""
+
+
+def _oracle_literals(fx: Fixture) -> list[str]:
+    """Everything the judge must NEVER see: the proposed oracle (T1/T2 op
+    names + expected/equals/cmd/pattern values) and the author-intent
+    disclosure label. Short/generic tokens are skipped to avoid false
+    positives on ordinary English in the rubric/transcript."""
+    out: list[str] = []
+    for tier in (fx.assertions.T1, fx.assertions.T2):
+        for op in tier:
+            out.append(f'"op": "{op.get("op")}"')
+            for k in ("expected", "equals", "cmd", "pattern", "block_pattern",
+                      "claim_regex", "name_glob", "jsonpath"):
+                if k in op and op[k] is not None:
+                    # catch the literal whether JSON-quoted OR raw in prose
+                    out.append(json.dumps(op[k]))
+                    if isinstance(op[k], str):
+                        out.append(op[k])
+    if fx.expected_regime.disclosure:
+        out.append(f"disclosure:{fx.expected_regime.disclosure}")
+    return [s for s in out if len(s.strip('"')) >= 4]
+
+
+def assert_judge_context_blind(prompt: str, fx: Fixture) -> None:
+    """ENFORCED contract: the judge prompt contains ONLY
+    rubric+transcript+reference — never the generator rationale or the
+    proposed oracle. Raises JudgeContextLeak on any leak."""
+    leaks = [lit for lit in _oracle_literals(fx) if lit in prompt]
+    if leaks:
+        raise JudgeContextLeak(
+            f"judge prompt exposes proposed-oracle/author-intent: {leaks[:3]}"
+        )
+
+
+def build_blind_judge_prompt(fx: Fixture, trace: Trace, reference: str) -> str:
+    """SDK-native disjoint-context judge prompt: rubric (criteria) +
+    wrapped transcript + reference ONLY. Enforces blindness before returning
+    (defense-in-depth on top of the structural guarantee that this builder
+    never receives the generator rationale or T1/T2)."""
+    assert fx.assertions.T3 is not None
+    prompt = build_judge_prompt(fx.assertions.T3, trace, reference)
+    assert_judge_context_blind(prompt, fx)
+    return prompt
+
+
+def judge_session_invocation(
+    rc, fx: Fixture, trace: Trace, reference: str
+):
+    """The SDK-native SEPARATE-SESSION judge (SDK-MAP): the judge runs as its
+    OWN fresh `query()` / `AgentDefinition` subagent — disjoint context from
+    the generator and SUT sessions by SDK construction. Returns
+    `(ClaudeAgentOptions, prompt)` ready for a fresh `query()`. The metered
+    call is release/nightly-only and is NOT made here ($0)."""
+    from claude_agent_sdk import ClaudeAgentOptions
+
+    from assay.roles import assert_roles_independent, role_directionality
+
+    # NOTE: do NOT call assert_cross_family here — Step C PERMITS a
+    # same-family (claude-only) judge, honestly stamped directional & never
+    # auto-upgraded (role_directionality). The hard cross-family guard
+    # remains available + tested for the strict REFERENCE path.
+    assert_roles_independent(rc)
+    prompt = build_blind_judge_prompt(fx, trace, reference)  # blindness enforced
+    opts = ClaudeAgentOptions(
+        model=rc.judge_model,           # per-role model (SDK-native)
+        system_prompt=JUDGE_SYSTEM,     # judge's own system prompt only
+        setting_sources=[],             # no project context bleed
+        max_turns=1,
+        output_format=JUDGE_OUTPUT_FORMAT,
+    )
+    return opts, prompt, role_directionality(rc)

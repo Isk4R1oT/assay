@@ -4,14 +4,14 @@
     "corpus/llmops-cc/llmops-cc.jsonl": "3c7bb6d73ef42db1dae7b0809a49b2c3186a2acf0cb221b484b26889acfbf849",
     "corpus/rust-cc/rust-cc.jsonl": "f776cc355958f7c70a5008c816d63d7587092a725c5e5bcb1b45f77fbfddf064"
   },
-  "frozen_at": "2026-05-16T19:23:50.811776+00:00",
-  "methodology_version": "assay-methodology-0.5",
+  "frozen_at": "2026-05-16T20:22:22.507987+00:00",
+  "methodology_version": "assay-methodology-0.7",
   "protocol": {
     "assay/antigaming.py": "93c2a84dd939d4c1d464cf38ae9fe6049a5bc32bad93a4bb105f90fa22d3d30c",
     "assay/schema.py": "4d17a03d5ad9a87243d828d6d5266bbe2c54169ae0ca725348f8286c437a02dc",
     "assay/score/t1.py": "2278bbf89c0ced887ccb22e9513e1d8d7210990066d41bd119085ad4d6772246",
     "assay/score/t2.py": "c2e0e1048f295d7ef553cb8f0786f6da2370b207f34ad560581e96e2eb9deef3",
-    "assay/score/t3.py": "d305a4b10b4fbc9166f137d8ef1459a9d3775a611c3a4ae7cc751862296ce98f",
+    "assay/score/t3.py": "86828afe09abb02eeacd458553016a4ba71de888385f5de7c3f3ef9d7614df13",
     "assay/stats.py": "d456af4f162b8678d931c38a81c525d8f18e7f4fd6726612bc02e3b360c1e95d",
     "assay/trust.py": "1fb62b3fb52ff66d66949fa15ba65817e2047c11ebc8f56dc93f2f17f2477ce2",
     "assay/validity.py": "9eac7b1c8d040de6d8d459f45c030de793346f9c0b4828dfb130da7afd98f9ef"
