@@ -22,12 +22,18 @@ def test_derived_corpora_pass_dollar0_antigaming():
     assert antigaming_gate(load_fixtures(LLM_JL)).passed
 
 
-def test_freeze_is_explicit_v0_2_and_green():
+def test_freeze_is_explicit_and_green():
+    """The invariant is: freeze is GREEN, EXPLICIT (a bumped versioned lock,
+    never the silent state) and pins every corpus. The exact version bumps
+    on each explicit re-freeze (drift surfaced) — assert the property, not a
+    frozen literal."""
     d = verify_freeze(ROOT)
     assert d.frozen, f"freeze drifted/unset: {d.reason}"
     lock = json.loads((ROOT / "METHODOLOGY.lock").read_text())
-    assert lock["methodology_version"] == "assay-methodology-0.2"
-    # both corpora are pinned in the lock (explicit, not silent)
+    ver = lock["methodology_version"]
+    assert ver.startswith("assay-methodology-0.")
+    # explicitly re-frozen past the pre-correction baseline (never silent)
+    assert ver >= "assay-methodology-0.2"
     assert "corpus/rust-cc/rust-cc.jsonl" in lock["corpora"]
     assert "corpus/llmops-cc/llmops-cc.jsonl" in lock["corpora"]
 

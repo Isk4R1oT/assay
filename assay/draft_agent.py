@@ -47,11 +47,26 @@ class DrafterCircularEval(RuntimeError):
 
 
 def assert_drafter_families(generator: str, judge: str, sut: str) -> None:
+    """Cross-family guarantee for the REFERENCE path (raises on collision)."""
     g, j, s = model_family(generator), model_family(judge), model_family(sut)
     if g == s and g != "unknown":
         raise DrafterCircularEval(f"generator {generator!r} same family as SUT {sut!r}")
     if g == j and g != "unknown":
         raise DrafterCircularEval(f"generator {generator!r} same family as judge {judge!r}")
+
+
+def drafter_directionality(generator: str, judge: str, sut: str) -> str:
+    """Claude-only honest stamp (mirrors score.t3.judge_directionality /
+    DECISIONS §10.5): same-family is PERMITTED but transparently downgraded —
+    NEVER auto-upgraded. The validity moat is the deterministic oracle
+    (`classify_checks`), not the generator family, so a same-family generator
+    does not taint scoring (the agent never defines the oracle)."""
+    g, j, s = model_family(generator), model_family(judge), model_family(sut)
+    if g == s or g == j:
+        return "same-family — directional only (claude-only; never REFERENCE)"
+    if g == "unknown":
+        return "unknown-family generator — directional only"
+    return "cross-family — reference-eligible"
 
 
 # --- objective signals (deterministic body/frontmatter scan) --------------
@@ -493,9 +508,18 @@ class SdkAgentAnalyzer:
     metered call. The agent only proposes the case shape; the deterministic
     `classify_checks` still decides the oracle (moat unchanged)."""
 
-    def __init__(self, generator_model: str, *, allow_spend: bool = False) -> None:
+    def __init__(self, generator_model: str, *, allow_spend: bool = False,
+                 judge_model: str = "claude-opus-4-7",
+                 sut_model: str = "claude-opus-4-7") -> None:
+        # Claude-only is permitted (user directive / DECISIONS §10.5): same
+        # family is HONESTLY STAMPED, never auto-upgraded — the moat is the
+        # deterministic oracle, not the generator family. No hard raise here;
+        # the cross-family REFERENCE guard (assert_drafter_families) remains
+        # available for the reference path.
         self.generator_model = generator_model
         self._allow_spend = allow_spend
+        self.directionality = drafter_directionality(
+            generator_model, judge_model, sut_model)
 
     def propose(self, manifest: PluginManifest) -> list[CaseDraft]:
         if not self._allow_spend:
@@ -504,38 +528,53 @@ class SdkAgentAnalyzer:
                 "Pass allow_spend=True to authorize (NO live spend invariant: "
                 "never spend silently). Use StaticAnalyzer for $0 drafting."
             )
-        return self._run_sdk(manifest)  # pragma: no cover - metered path
+        return self._run_sdk(manifest)
 
-    def _run_sdk(self, manifest: PluginManifest) -> list[CaseDraft]:  # pragma: no cover
-        # Real generator: reads manifest+bodies, proposes case shapes; the
-        # tiers are STILL produced by the deterministic classify_checks below
-        # (the agent never defines the oracle). Imported lazily so the $0
-        # path never imports the SDK driver.
+    def _run_sdk(self, manifest: PluginManifest) -> list[CaseDraft]:
+        # The deterministic skeleton (construct-validity-gated fixture cards,
+        # the whole-plugin flow, safety/negative specials, the tier
+        # classification) is the MOAT and stays 100% deterministic. The real
+        # SDK generator only ENRICHES the per-component case SHAPE (trigger
+        # text + rationale) — it never defines the oracle (PROJECT.md §8.4).
         import anyio
 
         from assay.draft_sdk import run_generator  # metered
 
+        base = StaticAnalyzer().propose(manifest)
         proposals = anyio.run(run_generator, manifest, self.generator_model)
+        # tolerant key lookup: the model may key by scoped ("p:name"), bare
+        # ("name"), or with stray whitespace — index every variant.
+        prop_idx: dict[str, dict[str, object]] = {}
+        for k, v in proposals.items():
+            # the model may key by the listing form "scoped (kind)"; strip a
+            # trailing parenthetical + whitespace, index scoped AND bare.
+            kk = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
+            prop_idx.setdefault(kk, v)
+            prop_idx.setdefault(kk.split(":")[-1], v)
+        comp_refs = {c.scoped: c for c in manifest.components}
+        stamp = f"[generator={self.generator_model}; {self.directionality}]"
         out: list[CaseDraft] = []
-        for c in manifest.components:
-            prop = proposals.get(c.scoped, {})
-            s = extract_signals(c, manifest)
-            t1, t2, t3 = classify_checks(s)  # MOAT: oracle is code-decided
-            out.append(CaseDraft(
-                id=f"{manifest.name}-{c.kind}-{c.name}",
-                target_kind=c.kind, target_ref=c.scoped,
-                plugin_path=str(manifest.root), component=c.name,
-                trigger_input=str(prop.get("trigger") or _nl_prompt(c)),
-                trigger_mode=("dispatch" if c.kind == "slash_command"
-                              else "nl_trigger"),
-                files=(), mocks=_offline_mocks(manifest),
-                t1=tuple(t1), t2=tuple(t2), t3=t3,
-                tags=(manifest.name, c.kind, c.name),
-                null_must_fail=True,
-                generator_model=self.generator_model,
-                origin="agent_drafted",
-                rationale=str(prop.get("rationale") or _rationale(s, t1, t2, t3)),
-            ))
+        from dataclasses import replace as _replace
+        for d in base:
+            prop = (prop_idx.get(d.target_ref)
+                    or prop_idx.get(d.target_ref.split(":")[-1])
+                    or prop_idx.get(d.component))
+            # only enrich genuine NL-trigger component cards (skill/subagent);
+            # slash_command (dispatch "/name"), fixture, flow, safety and
+            # negative cards stay byte-for-byte deterministic (the moat).
+            if (prop and d.target_kind in ("skill", "subagent")
+                    and d.target_ref in comp_refs
+                    and d.component == comp_refs[d.target_ref].name):
+                out.append(_replace(
+                    d,
+                    trigger_input=str(prop.get("trigger") or d.trigger_input),
+                    generator_model=self.generator_model,
+                    origin="agent_drafted",
+                    rationale=f"{stamp} "
+                              f"{prop.get('rationale') or d.rationale}",
+                ))
+            else:
+                out.append(d)
         return out
 
 

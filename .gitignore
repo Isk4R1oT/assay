@@ -16,3 +16,8 @@ logs/
 
 # OS
 .DS_Store
+
+# e2e loop transient artifacts
+.e2e/
+corpus/*/_e2e*.jsonl
+logs/

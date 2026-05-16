@@ -17,6 +17,7 @@ from pathlib import Path
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
+    ResultMessage,
     TextBlock,
     query,
 )
@@ -50,12 +51,28 @@ async def run_generator(
         env=env,
     )
     out: list[str] = []
+    cost = 0.0
     async for msg in query(prompt=_PROMPT + listing, options=opts):
         if isinstance(msg, AssistantMessage):
             for b in msg.content:
                 if isinstance(b, TextBlock):
                     out.append(b.text)
+        elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
+            cost = float(msg.total_cost_usd)
+    # Spend ledger (the $15 ceiling invariant — every metered call recorded).
+    _ledger = Path(".e2e/SPEND.tsv")
+    if _ledger.parent.exists():
+        prev = 0.0
+        for ln in _ledger.read_text().splitlines():
+            if ln.startswith("cumulative_usd\t"):
+                prev = float(ln.split("\t")[1])
+        with _ledger.open("a") as fh:
+            fh.write(f"draft_sdk[{generator_model}]\t{cost:.4f}\n")
+            fh.write(f"cumulative_usd\t{prev + cost:.4f}\n")
     text = "\n".join(out)
+    dbg = Path(".e2e/last_generator_raw.txt")
+    if dbg.parent.exists():
+        dbg.write_text(text[:8000])
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         return {}

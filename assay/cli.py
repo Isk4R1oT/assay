@@ -34,7 +34,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         SdkAgentAnalyzer,
         StaticAnalyzer,
         analyze_plugin,
-        assert_drafter_families,
+        drafter_directionality,
     )
 
     p = _pen()
@@ -51,9 +51,14 @@ def cmd_init(args: argparse.Namespace) -> int:
             print(p.dim("  $0 alternative: omit --draft-live (StaticAnalyzer "
                         "reads the real plugin deterministically)."))
             return 0
-        assert_drafter_families(args.generator_model, "gemini-2.5-pro",
-                                "claude-opus-4-7")
-        analyzer = SdkAgentAnalyzer(args.generator_model, allow_spend=True)
+        # Claude-only (user directive / DECISIONS §10.5): same-family is
+        # HONESTLY STAMPED "directional only", never auto-upgraded. The moat
+        # is the deterministic oracle, not the generator family.
+        sut = "claude-opus-4-7"
+        dirn = drafter_directionality(args.generator_model, sut, sut)
+        print(p.faint(f"  drafter directionality: {dirn}"))
+        analyzer = SdkAgentAnalyzer(args.generator_model, allow_spend=True,
+                                    judge_model=sut, sut_model=sut)
     else:
         analyzer = StaticAnalyzer()
 
@@ -204,8 +209,9 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--out", default=None)
     pi.add_argument("--draft-live", action="store_true",
                     help="use the metered SDK generator (default: $0 static)")
-    pi.add_argument("--generator-model", default="gpt-5",
-                    help="generator family (must differ from judge & SUT)")
+    pi.add_argument("--generator-model", default="claude-haiku-4-5",
+                    help="claude-only generator (same-family ⇒ honestly "
+                         "stamped 'directional only', never auto-upgraded)")
     pi.add_argument("--yes", action="store_true",
                     help="confirm the metered --draft-live spend")
     pi.set_defaults(fn=cmd_init)

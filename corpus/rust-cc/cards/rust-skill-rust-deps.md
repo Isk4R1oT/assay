@@ -1,10 +1,10 @@
 # rust-skill-rust-deps
 
-**Component:** `rust:rust-deps` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-deps` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `rust-deps` (skill). No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns.
+[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Cargo.toml is updated with the dependency and `cargo tree` confirms correct version resolution.
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -103,7 +103,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-haiku-4-5",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-deps"
@@ -129,7 +129,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to rust deps for this project. Do not make real network calls.",
+    "input": "add dependency serde",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
