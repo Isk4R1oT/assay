@@ -5,16 +5,29 @@ loudly denied — no real network call can occur — for a real llmops fixture.
 """
 
 import asyncio
+import tempfile
 from pathlib import Path
 
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, PermissionResultDeny
 
-from assay.corpus_llmops import draft_llmops
+from assay.cards import derive_fixtures, write_cards
+from assay.draft_agent import StaticAnalyzer, analyze_plugin
 from assay.mock.layer import MockLayer
+from assay.schema import Fixture
 
 LLMOPS = Path("/Users/igor/Projects/llmops-cc")
 pytestmark = pytest.mark.skipif(not LLMOPS.exists(), reason="llmops-cc absent")
+
+
+def _draft(root: Path) -> list[Fixture]:
+    """Generic plugin-agnostic pipeline (replaces the removed corpus_llmops
+    facade): analyze ANY plugin -> cards (the SOURCE) -> derive Fixtures."""
+    drafts = analyze_plugin(root, StaticAnalyzer())
+    with tempfile.TemporaryDirectory(prefix="assay-corpus-") as tmp:
+        cards_dir = Path(tmp) / "cards"
+        write_cards(drafts, cards_dir)
+        return derive_fixtures(cards_dir)
 
 
 def _callback(fx):
@@ -24,7 +37,7 @@ def _callback(fx):
 
 
 def test_every_llmops_skill_fixture_is_offline():
-    fixtures = [f for f in draft_llmops(LLMOPS) if f.target.kind == "skill"]
+    fixtures = [f for f in _draft(LLMOPS) if f.target.kind == "skill"]
     assert len(fixtures) >= 20  # every skill enumerated from the manifest
     fx = next(f for f in fixtures if f.mocks)  # a mocked (offline) skill case
     cut = _callback(fx)
@@ -51,7 +64,7 @@ def test_every_llmops_skill_fixture_is_offline():
 
 
 def test_mock_patch_sets_strict_and_injector():
-    fx = next(f for f in draft_llmops(LLMOPS) if f.target.kind == "skill")
+    fx = next(f for f in _draft(LLMOPS) if f.target.kind == "skill")
     patch = MockLayer(fx).compile(ClaudeAgentOptions()).options_patch
     assert patch["strict_mcp_config"] is True
     assert "PostToolUse" in patch["hooks"]
@@ -59,7 +72,7 @@ def test_mock_patch_sets_strict_and_injector():
 
 
 def test_llmops_covers_all_kinds_oracle_free_and_honest():
-    fixtures = draft_llmops(LLMOPS)
+    fixtures = _draft(LLMOPS)
     kinds = {k: sum(1 for f in fixtures if f.target.kind == k)
              for k in ("skill", "subagent", "slash_command", "plugin_flow")}
     # every component KIND enumerated from the manifest + a whole-plugin flow
