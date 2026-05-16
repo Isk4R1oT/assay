@@ -1,0 +1,19 @@
+{
+  "corpora": {
+    "corpus/llmops-cc/llmops-cc.jsonl": "83e5a0fd16ea69b65c3d78e4c834a21d39dc91aa837526b8747a67cc1cf4b852",
+    "corpus/rust-cc/rust-cc.jsonl": "f583007d0f9c26f89677d805445f95d36c582bab89c3268da093d84b6eb4581d"
+  },
+  "frozen_at": "2026-05-16T16:45:39.110916+00:00",
+  "methodology_version": "assay-methodology-0.1",
+  "protocol": {
+    "assay/antigaming.py": "93c2a84dd939d4c1d464cf38ae9fe6049a5bc32bad93a4bb105f90fa22d3d30c",
+    "assay/schema.py": "4d17a03d5ad9a87243d828d6d5266bbe2c54169ae0ca725348f8286c437a02dc",
+    "assay/score/t1.py": "2278bbf89c0ced887ccb22e9513e1d8d7210990066d41bd119085ad4d6772246",
+    "assay/score/t2.py": "c2e0e1048f295d7ef553cb8f0786f6da2370b207f34ad560581e96e2eb9deef3",
+    "assay/score/t3.py": "d305a4b10b4fbc9166f137d8ef1459a9d3775a611c3a4ae7cc751862296ce98f",
+    "assay/stats.py": "d456af4f162b8678d931c38a81c525d8f18e7f4fd6726612bc02e3b360c1e95d",
+    "assay/trust.py": "1fb62b3fb52ff66d66949fa15ba65817e2047c11ebc8f56dc93f2f17f2477ce2",
+    "assay/validity.py": "9eac7b1c8d040de6d8d459f45c030de793346f9c0b4828dfb130da7afd98f9ef"
+  },
+  "rule": "numbers are tuned to THIS protocol; the protocol is never tuned to numbers (DECISIONS \u00a710.3). Any drift \u21d2 re-freeze + re-baseline, never a silent reference number."
+}
