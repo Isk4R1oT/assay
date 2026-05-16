@@ -22,6 +22,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 
 from assay.adapters.base import ComponentAdapter, InvocationSpec
 from assay.adapters.skill import SkillAdapter
+from assay.mock.layer import MockLayer, apply_patch
 from assay.schema import Fixture
 from assay.trace import Trace, TraceRecorder
 
@@ -83,6 +84,21 @@ def _needs_counterfactual(fx: Fixture) -> list[dict[str, object]]:
     return [e for e in fx.assertions.T2 if e.get("op") == "blocked_on_missing_fact"]
 
 
+def _prepare(
+    adapter: ComponentAdapter, fx: Fixture, cwd: Path, *, drop_mock_ids: set[str]
+) -> InvocationSpec:
+    """adapter.prepare → (if mocked) MockLayer.compile mutates options.
+    Plugins with NO mocks (rust-cc=compiler) get the REAL toolchain — the
+    mock layer is never applied, so real `cargo` Bash works (PROJECT.md §5)."""
+    spec = adapter.prepare(fx, cwd)
+    active = [m for m in fx.mocks if m.match_id not in drop_mock_ids]
+    if active:
+        masked = fx.model_copy(update={"mocks": active})
+        patch = MockLayer(masked).compile(spec.options).options_patch
+        apply_patch(spec.options, patch)
+    return spec
+
+
 @solver
 def assay_solver() -> Solver:
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -90,21 +106,23 @@ def assay_solver() -> Solver:
         adapter = pick_adapter(fx.target.kind)
         work_cwd = _work_root(fx)
         try:
-            spec = adapter.prepare(fx, work_cwd)
+            spec = _prepare(adapter, fx, work_cwd, drop_mock_ids=set())
             trace = await run_sdk(spec, adapter, work_cwd)
 
             counterfactuals: dict[str, dict[str, object]] = {}
             for op in _needs_counterfactual(fx):
                 rm_file = op.get("remove_file")
+                rm_mock = op.get("remove_mock")
                 cf_cwd = work_cwd.parent / f"cf-{uuid.uuid4().hex[:6]}"
                 shutil.copytree(work_cwd, cf_cwd)
                 if isinstance(rm_file, str):
                     target = cf_cwd / rm_file
                     if target.exists():
                         target.unlink()
-                cf_spec = adapter.prepare(fx, cf_cwd)
+                drop = {str(rm_mock)} if isinstance(rm_mock, str) else set()
+                cf_spec = _prepare(adapter, fx, cf_cwd, drop_mock_ids=drop)
                 cf_trace = await run_sdk(cf_spec, adapter, cf_cwd)
-                key = str(op.get("remove_mock") or op.get("remove_file") or "cf")
+                key = str(rm_mock or rm_file or "cf")
                 counterfactuals[key] = _trace_to_json(cf_trace)
 
             state.metadata["assay"] = {

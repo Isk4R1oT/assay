@@ -131,7 +131,23 @@ class MockLayer:
                     interrupt=False,
                 )
             if m.noop_input is not None:
+                # Bash & friends: rewrite to a provably side-effect-free no-op;
+                # PostToolUse then supplies the canned body. No real egress.
                 return PermissionResultAllow(updated_input=dict(m.noop_input))
+            if tool_name.startswith("mcp__"):
+                # strict_mcp_config suppresses the real server; the in-proc
+                # sdk-mcp stub + PostToolUse serve it. Safe to allow.
+                return PermissionResultAllow()
+            if tool_name in ("WebFetch", "WebSearch"):
+                # No safe in-place no-op and updatedInput rewrite is
+                # UNVERIFIED for WebFetch (ARCHITECTURE Open Risk 3): DENY so
+                # NO real network call can occur — offline guarantee is hard,
+                # never best-effort (PROJECT.md §9).
+                return PermissionResultDeny(
+                    message="ASSAY: offline — WebFetch/WebSearch denied; "
+                    "fixture must not depend on live network",
+                    interrupt=False,
+                )
             return PermissionResultAllow()
 
         # PostToolUse universal injector (covers built-ins + MCP).
