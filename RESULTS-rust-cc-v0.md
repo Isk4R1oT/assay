@@ -101,3 +101,32 @@ Full RESULTS for this run: `RESULTS-rust-cc-screening.md`.
   corpus is `corpus/rust-cc/` (+ `corpus/llmops-cc/`, DRAFT, offline/$0).
   Anti-p-hacking: the freeze commit deliberately precedes this artifact in
   git history.
+
+### Correction (2026-05-16) — plugin-agnostic card drafter + explicit re-freeze
+
+The corpus-drafting step was corrected from hardcoded per-plugin templates
+to a **plugin-agnostic analyzer** that reads any plugin's real
+manifest/bodies and emits **editable Markdown cards as the SOURCE**, with the
+JSONL **strictly derived** from the cards (round-trip proven). The scored T1
+oracle remains deterministic / the plugin's OWN checker — **never
+agent-defined** (the agent only proposes the case shape; `classify_checks`
+decides the tier). Verified live on rust-cc, llmops-cc and a 3rd unrelated
+plugin (`yougile`).
+
+This regenerated the corpus, so the prior freeze was **explicitly
+re-frozen — never silently invalidated**:
+
+- `verify_freeze` first SURFACED the drift (both corpora changed); it did
+  not silently pass.
+- The 8 **scoring-protocol modules are byte-identical** to `0.1`
+  (`schema/t1/t2/t3/stats/trust/validity/antigaming`) → **scoring
+  semantics UNCHANGED**; only the corpus (and its upstream drafting method)
+  changed.
+- New lock: **`METHODOLOGY.lock` → `assay-methodology-0.2`**,
+  `verify_freeze` green. The screening pass^k numbers above were produced
+  under `0.1`; they are carried forward unchanged (same scoring protocol)
+  and any future reference-N run is under `0.2`.
+- $0 gates re-run green on the derived corpora: rust-cc construct-validity
+  **6/6**, null-baseline **0/6**, anti-gaming **41/41**; llmops-cc
+  anti-gaming **61/61**, no-oracle-in-mocks **0 leaks**, **0/61 scored**
+  (subjective ⇒ DRAFT, never silently credible).
