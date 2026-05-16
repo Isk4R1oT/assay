@@ -27,17 +27,46 @@ def _banner(p: Pen, plugin: str, n: int, k: int) -> str:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
-    from assay.corpus import write_corpus
+    import os
+
+    from assay.cards import derive_jsonl, write_cards
+    from assay.draft_agent import (
+        SdkAgentAnalyzer,
+        StaticAnalyzer,
+        analyze_plugin,
+        assert_drafter_families,
+    )
 
     p = _pen()
     plugin_root = Path(args.plugin).resolve()
     out = Path(args.out or f"corpus/{plugin_root.name}")
-    n, dropped = write_corpus(plugin_root, out)
-    print(f"{p.bullet()} {n} fixtures drafted → {out}/rust-cc.jsonl")
-    print(p.faint(f"  {out}/DRAFT.md (prose cards) · "
-                  f"dropped by construct-validity gate: {dropped or 'none'}"))
-    print(p.dim("  review is OPTIONAL — `assay review`; rust-cc oracle is the "
-                "compiler ⇒ CREDIBLE with zero review"))
+    cards_dir = out / "cards"
+
+    if args.draft_live:
+        # The SDK generator is METERED — gated exactly like the eval suite;
+        # never spent silently / autonomously.
+        if not (args.yes or os.environ.get("ASSAY_CONFIRM_SPEND") == "1"):
+            print(p.warn("--draft-live uses a METERED Claude Agent SDK call. "
+                         "confirm with --yes (or ASSAY_CONFIRM_SPEND=1)."))
+            print(p.dim("  $0 alternative: omit --draft-live (StaticAnalyzer "
+                        "reads the real plugin deterministically)."))
+            return 0
+        assert_drafter_families(args.generator_model, "gemini-2.5-pro",
+                                "claude-opus-4-7")
+        analyzer = SdkAgentAnalyzer(args.generator_model, allow_spend=True)
+    else:
+        analyzer = StaticAnalyzer()
+
+    drafts = analyze_plugin(plugin_root, analyzer)
+    write_cards(drafts, cards_dir)
+    jsonl = out / f"{plugin_root.name}.jsonl"
+    n = derive_jsonl(cards_dir, jsonl)
+    print(f"{p.bullet()} {len(drafts)} cards drafted → {cards_dir}/  "
+          f"(the editable SOURCE)")
+    print(p.faint(f"  {jsonl} derived FROM the cards ({n} fixtures) · "
+                  f"drafter: {analyzer.generator_model}"))
+    print(p.dim("  review is OPTIONAL — `assay review`; deterministic-oracle "
+                "cards are CREDIBLE with zero review, subjective ⇒ DRAFT."))
     return 0
 
 
@@ -133,11 +162,27 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_review(_args: argparse.Namespace) -> int:
+def cmd_review(args: argparse.Namespace) -> int:
+    """Cards ARE the source. Review = open/edit/add/remove the Markdown files,
+    then re-derive. This command lists them and re-derives the JSONL so an
+    edit is reflected (round-trip)."""
+    from assay.cards import derive_jsonl
+
     p = _pen()
-    print(p.dim("review is optional. rust-cc's oracle is the compiler "
-                "(deterministic) — skipping leaves the trust-tier CREDIBLE, "
-                "transparently (DECISIONS §9). Nothing to verify by hand."))
+    plugin_root = Path(args.plugin).resolve()
+    out = Path(args.out or f"corpus/{plugin_root.name}")
+    cards_dir = out / "cards"
+    if not cards_dir.is_dir():
+        print(p.error(f"no cards at {cards_dir} — run `assay init` first"))
+        return 2
+    cards = sorted(cards_dir.glob("*.md"))
+    for c in cards:
+        print(f"{p.bullet()} {c.name}")
+    print(p.dim(f"  {len(cards)} editable card(s). Edit any .md (prose + the "
+                f"json block), add/remove files, then re-derive:"))
+    jsonl = out / f"{plugin_root.name}.jsonl"
+    n = derive_jsonl(cards_dir, jsonl)
+    print(p.faint(f"  re-derived {jsonl} ({n} fixtures) FROM the cards"))
     return 0
 
 
@@ -157,6 +202,12 @@ def main(argv: list[str] | None = None) -> int:
     pi = sub.add_parser("init", help="auto-draft the corpus (you never write JSONL)")
     pi.add_argument("--plugin", required=True)
     pi.add_argument("--out", default=None)
+    pi.add_argument("--draft-live", action="store_true",
+                    help="use the metered SDK generator (default: $0 static)")
+    pi.add_argument("--generator-model", default="gpt-5",
+                    help="generator family (must differ from judge & SUT)")
+    pi.add_argument("--yes", action="store_true",
+                    help="confirm the metered --draft-live spend")
     pi.set_defaults(fn=cmd_init)
 
     pr = sub.add_parser("run", help="run the harness (gates $0; live suite gated)")
@@ -168,7 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--log-dir", default="logs")
     pr.set_defaults(fn=cmd_run)
 
-    prv = sub.add_parser("review", help="optional prose-card review")
+    prv = sub.add_parser("review", help="list/re-derive the editable cards")
+    prv.add_argument("--plugin", required=True)
+    prv.add_argument("--out", default=None)
     prv.set_defaults(fn=cmd_review)
 
     pv = sub.add_parser("view", help="open the every-failure transcript")
