@@ -1,0 +1,9 @@
+{
+  "plugin": "YouGlieMCP",
+  "cc_version": "",
+  "model": "",
+  "assay_version": "0.1",
+  "epoch_pass": [
+    false
+  ]
+}

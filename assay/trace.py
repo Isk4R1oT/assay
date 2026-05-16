@@ -230,6 +230,25 @@ class TraceRecorder:
                     continue
         return snap
 
+    def force_result(self, subtype: str, message: str) -> None:
+        """Synthesize a terminal result when the SDK raised before emitting a
+        ResultMessage (e.g. bounded `max_budget_usd` / `max_turns` — an
+        EXPECTED outcome per ARCHITECTURE cost-instrumentation, recorded as a
+        run-quality signal, NOT a swallowed crash). Only set if none captured;
+        the partial trace collected so far is preserved as the transcript."""
+        if self._result is None:
+            self._result = ResultMeta(
+                subtype=subtype,
+                is_error=True,
+                num_turns=len(self._calls),
+                total_cost_usd=None,
+                model=str(self._init.get("model", "")),
+                claude_code_version=str(self._init.get("claude_code_version", "")),
+                errors=(message[:300],),
+                permission_denials=0,
+                api_error_status=None,
+            )
+
     def finish(self) -> Trace:
         for call in self._pending.values():
             self._calls.append(call)  # tool with no result block (timed out)

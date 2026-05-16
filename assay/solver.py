@@ -69,12 +69,35 @@ async def run_sdk(
     opts.continue_conversation = False
     rec = TraceRecorder(work_cwd=work_cwd)
     checked_init = False
-    async for msg in query(prompt=_query_prompt(spec.prompt, opts), options=opts):
-        if not checked_init and isinstance(msg, SystemMessage) and msg.subtype == "init":
-            adapter.assert_loaded(msg)  # raises ComponentNotLoaded — never silent
-            checked_init = True
-        rec.consume(msg)
+    try:
+        async for msg in query(prompt=_query_prompt(spec.prompt, opts), options=opts):
+            if not checked_init and isinstance(msg, SystemMessage) and msg.subtype == "init":
+                adapter.assert_loaded(msg)  # raises ComponentNotLoaded — never silent
+                checked_init = True
+            rec.consume(msg)
+    except Exception as exc:
+        _handle_terminal_exc(exc, rec)  # re-raises unless an EXPECTED bound
     return adapter.unit_boundary(rec.finish())
+
+
+def _handle_terminal_exc(exc: Exception, rec: TraceRecorder) -> None:
+    """A bounded `max_budget_usd` / `max_turns` termination is an EXPECTED
+    run-quality outcome (ARCHITECTURE cost-instrumentation), NOT a crash:
+    record it on the partial trace and let scoring fail it honestly with a
+    real transcript. ComponentNotLoaded and unknown errors stay LOUD."""
+    from assay.adapters.base import ComponentNotLoaded
+
+    if isinstance(exc, ComponentNotLoaded):
+        raise exc
+    m = str(exc).lower()
+    if "maximum budget" in m or "max_budget" in m or "error_max_budget" in m:
+        rec.force_result("error_max_budget_usd", str(exc))
+    elif "max turns" in m or "maximum turns" in m or "error_max_turns" in m:
+        rec.force_result("error_max_turns", str(exc))
+    elif "returned an error result" in m:
+        rec.force_result("error_during_execution", str(exc))
+    else:
+        raise exc  # unknown — never mask a genuine bug
 
 
 async def run_sdk_flow(
@@ -91,16 +114,19 @@ async def run_sdk_flow(
     opts.continue_conversation = False
     rec = TraceRecorder(work_cwd=work_cwd)
     checked_init = False
-    async with ClaudeSDKClient(options=opts) as client:
-        for i, step in enumerate(fx.flow.steps):
-            rec.set_step(i)
-            await client.query(_query_prompt(step.input, opts))
-            async for msg in client.receive_response():
-                if (not checked_init and isinstance(msg, SystemMessage)
-                        and msg.subtype == "init"):
-                    adapter.assert_loaded(msg)
-                    checked_init = True
-                rec.consume(msg)
+    try:
+        async with ClaudeSDKClient(options=opts) as client:
+            for i, step in enumerate(fx.flow.steps):
+                rec.set_step(i)
+                await client.query(_query_prompt(step.input, opts))
+                async for msg in client.receive_response():
+                    if (not checked_init and isinstance(msg, SystemMessage)
+                            and msg.subtype == "init"):
+                        adapter.assert_loaded(msg)
+                        checked_init = True
+                    rec.consume(msg)
+    except Exception as exc:
+        _handle_terminal_exc(exc, rec)  # re-raises unless an EXPECTED bound
     return adapter.unit_boundary(rec.finish())
 
 
