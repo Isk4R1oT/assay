@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from pydantic import ValidationError
 
 from assay.dataset import parse_fixture
