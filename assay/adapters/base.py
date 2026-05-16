@@ -88,23 +88,47 @@ def init_data(init_msg: SystemMessage) -> dict[str, object]:
     return dict(init_msg.data)
 
 
+def _is_nonfatal_plugin_error(e: object) -> bool:
+    """A non-fatal plugin warning does NOT mean the component failed to load.
+    Currently: a duplicate/already-loaded hooks-file dedup warning (a benign
+    config redundancy IN THE PLUGIN — e.g. both an auto-loaded
+    `hooks/hooks.json` and an explicit `"hooks":` ref). It is still SURFACED
+    (the TraceRecorder captures init.data incl. plugin_errors) — never hidden
+    — but it must not HALT a plugin that is genuinely loaded. Any other
+    error type stays FATAL (never silently proceed — PROJECT.md §8)."""
+    if not isinstance(e, dict):
+        return False
+    if e.get("type") != "hook-load-failed":
+        return False
+    msg = str(e.get("message", "")).lower()
+    return "duplicate" in msg or "already-loaded" in msg or "already loaded" in msg
+
+
 def assert_plugin_loaded(data: dict[str, object], plugin_root: Path) -> str:
-    """Verify the plugin-under-test is in `init.plugins` and there are no
-    `plugin_errors`. Returns the loaded plugin name. Raises ComponentNotLoaded
-    — NEVER proceed silently (PROJECT.md §8)."""
-    errors = data.get("plugin_errors")
-    if errors:
-        raise ComponentNotLoaded(f"plugin_errors at init: {errors}")
+    """Verify the plugin-under-test IS in `init.plugins`; HALT loud
+    (ComponentNotLoaded) if it is genuinely not loaded or has a FATAL error.
+    Non-fatal plugin warnings (e.g. a benign duplicate-hooks dedup) are
+    surfaced via the recorded trace but do not block a loaded plugin
+    (PROJECT.md §8 — never silently proceed on a real failure; never
+    spuriously HALT on a benign one)."""
     plugins = data.get("plugins")
     if not isinstance(plugins, list):
         raise ComponentNotLoaded(f"no 'plugins' in system/init (keys={sorted(data)})")
     want = str(plugin_root)
+    name = None
     for p in plugins:
         if isinstance(p, dict) and (p.get("path") == want or str(p.get("path", "")).rstrip("/") == want.rstrip("/")):
-            return str(p.get("name", ""))
-    raise ComponentNotLoaded(
-        f"plugin {want!r} not loaded; init.plugins={plugins!r}"
-    )
+            name = str(p.get("name", ""))
+            break
+    if name is None:
+        raise ComponentNotLoaded(
+            f"plugin {want!r} not loaded; init.plugins={plugins!r}"
+        )
+    errors = data.get("plugin_errors") or []
+    fatal = [e for e in errors if not _is_nonfatal_plugin_error(e)]
+    if fatal:
+        raise ComponentNotLoaded(f"FATAL plugin_errors at init: {fatal}")
+    return name
 
 
 def loaded_agent_names(data: dict[str, object]) -> set[str]:

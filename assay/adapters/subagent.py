@@ -23,6 +23,7 @@ from claude_agent_sdk import SystemMessage
 from assay.adapters.base import (
     ComponentNotLoaded,
     InvocationSpec,
+    _is_nonfatal_plugin_error,
     hermetic_options,
     init_data,
     loaded_agent_names,
@@ -54,8 +55,12 @@ class SubagentAdapter:
 
     def assert_loaded(self, init_msg: SystemMessage) -> None:
         data = init_data(init_msg)
-        if data.get("plugin_errors"):
-            raise ComponentNotLoaded(f"plugin_errors: {data.get('plugin_errors')}")
+        # same fatal-vs-non-fatal plugin_errors policy as assert_plugin_loaded
+        # (benign duplicate-hooks dedup is surfaced, not a HALT).
+        fatal = [e for e in (data.get("plugin_errors") or [])
+                 if not _is_nonfatal_plugin_error(e)]
+        if fatal:
+            raise ComponentNotLoaded(f"FATAL plugin_errors: {fatal}")
         agents = loaded_agent_names(data)
         bare = self._scoped.split(":", 1)[-1]
         if self._scoped not in agents and bare not in agents:
