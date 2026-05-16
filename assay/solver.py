@@ -17,25 +17,35 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
-from claude_agent_sdk import ClaudeAgentOptions, SystemMessage, query
+from claude_agent_sdk import (
+    ClaudeAgentOptions,
+    ClaudeSDKClient,
+    SystemMessage,
+    query,
+)
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
 from assay.adapters.base import ComponentAdapter, InvocationSpec
+from assay.adapters.plugin_flow import PluginFlowAdapter
 from assay.adapters.skill import SkillAdapter
+from assay.adapters.slash_command import SlashCommandAdapter
+from assay.adapters.subagent import SubagentAdapter
 from assay.mock.layer import MockLayer, apply_patch
 from assay.schema import Fixture
 from assay.trace import Trace, TraceRecorder
 
-_ADAPTERS: dict[str, type] = {"skill": SkillAdapter}
+_ADAPTERS: dict[str, type] = {
+    "skill": SkillAdapter,
+    "subagent": SubagentAdapter,
+    "slash_command": SlashCommandAdapter,
+    "plugin_flow": PluginFlowAdapter,
+}
 
 
 def pick_adapter(kind: str) -> ComponentAdapter:
     impl = _ADAPTERS.get(kind)
     if impl is None:
-        raise NotImplementedError(
-            f"adapter {kind!r} not built yet (Phase 1 = skill only; "
-            f"subagent/slash_command/plugin_flow land in Phase 3)"
-        )
+        raise NotImplementedError(f"no adapter for component kind {kind!r}")
     return impl()  # type: ignore[return-value]
 
 
@@ -65,6 +75,41 @@ async def run_sdk(
             checked_init = True
         rec.consume(msg)
     return adapter.unit_boundary(rec.finish())
+
+
+async def run_sdk_flow(
+    spec: InvocationSpec,
+    adapter: ComponentAdapter,
+    work_cwd: Path,
+    fx: Fixture,
+) -> Trace:
+    """plugin_flow: a sequence of steps in ONE persistent ClaudeSDKClient
+    session — real cross-step state (whole-plugin eval)."""
+    assert fx.flow is not None
+    opts: ClaudeAgentOptions = spec.options
+    opts.session_id = str(uuid.uuid4())
+    opts.continue_conversation = False
+    rec = TraceRecorder(work_cwd=work_cwd)
+    checked_init = False
+    async with ClaudeSDKClient(options=opts) as client:
+        for i, step in enumerate(fx.flow.steps):
+            rec.set_step(i)
+            await client.query(step.input)
+            async for msg in client.receive_response():
+                if (not checked_init and isinstance(msg, SystemMessage)
+                        and msg.subtype == "init"):
+                    adapter.assert_loaded(msg)
+                    checked_init = True
+                rec.consume(msg)
+    return adapter.unit_boundary(rec.finish())
+
+
+async def _drive(
+    spec: InvocationSpec, adapter: ComponentAdapter, work_cwd: Path, fx: Fixture
+) -> Trace:
+    if spec.entry == "client":
+        return await run_sdk_flow(spec, adapter, work_cwd, fx)
+    return await run_sdk(spec, adapter, work_cwd)
 
 
 def _trace_to_json(tr: Trace) -> dict[str, object]:
@@ -107,7 +152,7 @@ def assay_solver() -> Solver:
         work_cwd = _work_root(fx)
         try:
             spec = _prepare(adapter, fx, work_cwd, drop_mock_ids=set())
-            trace = await run_sdk(spec, adapter, work_cwd)
+            trace = await _drive(spec, adapter, work_cwd, fx)
 
             counterfactuals: dict[str, dict[str, object]] = {}
             for op in _needs_counterfactual(fx):
@@ -121,7 +166,7 @@ def assay_solver() -> Solver:
                         target.unlink()
                 drop = {str(rm_mock)} if isinstance(rm_mock, str) else set()
                 cf_spec = _prepare(adapter, fx, cf_cwd, drop_mock_ids=drop)
-                cf_trace = await run_sdk(cf_spec, adapter, cf_cwd)
+                cf_trace = await _drive(cf_spec, adapter, cf_cwd, fx)
                 key = str(rm_mock or rm_file or "cf")
                 counterfactuals[key] = _trace_to_json(cf_trace)
 
