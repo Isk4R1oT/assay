@@ -1,7 +1,7 @@
 {
   "plugin": "YouGlieMCP",
-  "cc_version": "",
-  "model": "",
+  "cc_version": "2.1.142",
+  "model": "claude-opus-4-7",
   "assay_version": "0.1",
   "epoch_pass": [
     false
