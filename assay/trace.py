@@ -93,6 +93,44 @@ def _block_text(content: object) -> str:
     return "" if content is None else str(content)
 
 
+def trace_from_json(d: dict[str, object]) -> Trace:
+    """Rebuild an immutable Trace from the solver's JSON (scorer side)."""
+    tc = tuple(
+        ToolCall(
+            seq=int(c["seq"]), step_index=int(c["step_index"]), name=str(c["name"]),
+            input=dict(c["input"]), output=c["output"], is_error=bool(c["is_error"]),
+            parent_tool_use_id=c["parent_tool_use_id"], agent_id=c["agent_id"],
+            mocked=bool(c["mocked"]),
+        )
+        for c in d.get("tool_calls", [])  # type: ignore[union-attr]
+    )
+    r = d.get("result")
+    result = (
+        ResultMeta(
+            subtype=str(r["subtype"]), is_error=bool(r["is_error"]),
+            num_turns=int(r["num_turns"]), total_cost_usd=r["total_cost_usd"],
+            model=str(r["model"]), claude_code_version=str(r["claude_code_version"]),
+            errors=tuple(r["errors"]), permission_denials=int(r["permission_denials"]),
+            api_error_status=r["api_error_status"],
+        )
+        if isinstance(r, dict) else None
+    )
+    fs = {
+        k: FileSnapshot(v["path"], v["content"], bool(v["exists"]))
+        for k, v in (d.get("final_fs") or {}).items()  # type: ignore[union-attr]
+    }
+    return Trace(
+        tool_calls=tc,
+        assistant_text=str(d.get("assistant_text", "")),
+        skill_activations=tuple(d.get("skill_activations", [])),  # type: ignore[arg-type]
+        command_expansions=tuple(d.get("command_expansions", [])),  # type: ignore[arg-type]
+        init=dict(d.get("init") or {}),
+        result=result,
+        api_retries=tuple(d.get("api_retries", [])),  # type: ignore[arg-type]
+        final_fs=fs,
+    )
+
+
 class TraceRecorder:
     """Consumes the SDK stream; `finish()` returns the immutable `Trace`.
 

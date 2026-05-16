@@ -39,7 +39,11 @@ line-length = 100
 [tool.ruff.lint]
 # Strict-typing project (global CLAUDE.md): flag bare Any, unused, undefined.
 select = ["E", "F", "I", "B", "UP", "RUF"]
-ignore = ["E501"]  # long lines tolerated in tables/prose constants
+# E501: long lines tolerated in tables/prose constants.
+# RUF001/2/3: assay's CLI DELIBERATELY uses Unicode display glyphs
+# (· × … ╭╮╰╯─│ ⏺ ⎿) — mandated verbatim by CLI-STYLE.md → the canonical
+# caliper/docs/11-cli-design-system.md. Flagging them is a false positive.
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
