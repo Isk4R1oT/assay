@@ -41,4 +41,12 @@ assay/
 
 ## Status
 
-Spec + research phase COMPLETE. **Phase 0 gate ✅ PASSED-CONDITIONAL (2026-05-16)** — build as specced; do NOT de-scope. All canonical + evidence docs written (CLAUDE/PROJECT/DECISIONS/RESEARCH/ARCHITECTURE/00-rdi-gate). Best-practice review done — 8 growth points baked in (DECISIONS §10: coverage-graded trust-tier + stratified review · construct-validity ≠ scoring-validity · methodology-freeze anti-p-hacking · tiered-N/CI honesty · genuine non-Claude judge for REFERENCE · cassette-freshness gate · CLI-STYLE.md · the rust-cc/llmops-cc reframe). **rust-cc = proof-of-harness only (Phase 1, cheap/$0); llmops-cc = THE target & flagship (Phases 2–5, the volume + the reference result).** CLI follows `docs/CLI-STYLE.md` (mandatory). **No code yet** — next is Phase 1 (skeleton + skill-adapter + T1/T2 on `rust-cc`; carry the 2 smoke-tests + absolute-path rule + methodology-freeze). Name `assay` provisional (collision-check before publish).
+**ALL PHASES 1–5 BUILT & EXIT-GATED (2026-05-16).** Phase 0 ✅ PASSED-CONDITIONAL; carries verified live. Implementation complete: 50 deterministic $0 tests green, ruff clean, `METHODOLOGY.lock` frozen + `verify_freeze` green.
+
+- **Phase 1 ✅** — skeleton + skill-adapter + T1(compiler)/T2; construct-validity 6/6, null-baseline 0.00; **live screening EXECUTED**: 6/6 rust-cc family seeds pass^k 1.00 @ N=1, $2.16, cc=2.1.142/opus-4-7, trust **CREDIBLE** (screening-N, CIs honestly wide; not REFERENCE).
+- **Phase 2 ✅** — mock layer (can_use_tool deny+inject · sdk-mcp stub · cassette · no-oracle-in-mock gate); offline-$0 exit proven deterministically on llmops-cc.
+- **Phase 3 ✅** — one harness, all 4 adapters; 2nd plugin (llmops-cc, 61 fixtures/4 kinds) loads.
+- **Phase 4 ✅** — cross-family judge guard + first-class anti-gaming gate (14/14 reject null/random/tamper+injection) + disjoint-CI regression live.
+- **Phase 5 ✅** — methodology+corpus FROZEN before numbers (git-ordered); `METHOD.md` = citable reference artifact; rust-cc screening = reference *seed* (REFERENCE upgrade = a metered reference-N + non-Claude-judge run under the lock, cost-gated, never fabricated).
+
+Honest open items: REFERENCE-tier rust-cc number + the llmops-cc flagship live run are metered spends requiring explicit cost authorization (the architecture's confirmation gate); the llmops corpus is honestly DRAFT (subjective oracle) until stratified review. Name `assay` provisional (collision-check before publish). Engineering findings recorded in `assay/adapters/base.py` (pristine CLAUDE_CONFIG_DIR breaks auth → Phase-1 inherits ~/.claude; init has no skills[]/slash_commands[] arrays).

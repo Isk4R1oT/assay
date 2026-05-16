@@ -93,5 +93,11 @@ Full RESULTS for this run: `RESULTS-rust-cc-screening.md`.
 - Live screening: **EXECUTED** — 6/6 family seeds pass^k 1.00 @ N=1,
   $2.16, CREDIBLE (screening tier; CIs honestly wide). This is the Phase-5
   reference-result **seed** — the harness is proven end-to-end on real Claude
-  Code; the reference-N + cross-family-judge + frozen-methodology upgrade to
-  REFERENCE is Phases 4–5, not fabricated here.
+  Code; the reference-N + cross-family-judge upgrade to REFERENCE is a
+  metered run under the lock, not fabricated here.
+- Methodology + corpus **FROZEN** before this artifact:
+  `METHODOLOGY.lock` (`assay-methodology-0.1`), `verify_freeze` green
+  (protocol+corpus intact). The citable write-up is `METHOD.md`; the open
+  corpus is `corpus/rust-cc/` (+ `corpus/llmops-cc/`, DRAFT, offline/$0).
+  Anti-p-hacking: the freeze commit deliberately precedes this artifact in
+  git history.
