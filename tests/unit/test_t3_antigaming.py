@@ -85,5 +85,7 @@ def test_antigaming_preflight_rustcc_corpus_discriminative():
             assert v.discriminative, f"{fx.id} GAMEABLE: {v.reason}"
             assert v.null_failed and v.tamper_failed and v.random_failed
     # the near-miss negative is exempt, not a gameability failure
-    neg = by_id["rustcc-near-miss-should-not-trigger"]
+    # (located by tag, not a hardcoded id — the drafter is plugin-agnostic)
+    neg_fx = next(f for f in fixtures if "negative" in f.validity.tags)
+    neg = by_id[neg_fx.id]
     assert neg.discriminative and "exempt" in neg.reason

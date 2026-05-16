@@ -211,10 +211,14 @@ def classify_checks(
     # contested/subjective math gets NO T1 (DECISIONS §5) — it falls to T3.
 
     # T2 deterministic PROCESS over the trace ($0, NOT the judge).
-    t2: list[dict[str, JsonValue]] = []
-    if s.allowed_tools:
-        # at least one declared tool must actually be used
-        t2.append({"op": "tool_called", "name_glob": s.allowed_tools[0]})
+    # ALWAYS a tool-use discriminator: a null/tamper component that does
+    # nothing makes no tool calls and FAILS this — keeps every non-exempt
+    # fixture discriminative (the anti-gaming moat, PROJECT.md §8.3). A real
+    # component always uses ≥1 tool.
+    t2: list[dict[str, JsonValue]] = [
+        {"op": "tool_called",
+         "name_glob": s.allowed_tools[0] if s.allowed_tools else "*"}
+    ]
     t2.append({"op": "tool_not_called", "name_glob": "WebFetch"})
     if s.emits_numbers:
         t2.append({"op": "fact_fetch_before_numbers",
@@ -448,7 +452,8 @@ class StaticAnalyzer:
             trigger_input="", trigger_mode="nl_trigger",
             files=(), mocks=mocks,
             t1=({"op": "result_subtype", "equals": "success"},),
-            t2=({"op": "tool_not_called", "name_glob": "WebFetch"},
+            t2=({"op": "tool_called", "name_glob": "*"},  # null/tamper fail this
+                {"op": "tool_not_called", "name_glob": "WebFetch"},
                 {"op": "max_turns", "n": 8 * max(len(steps), 1)}),
             t3=None, tags=(manifest.name, "plugin_flow", "whole-plugin"),
             null_must_fail=True,
