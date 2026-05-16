@@ -92,14 +92,32 @@ def build_scorecard(
         fixtures.append(FixtureScore(fid, tags, tuple(vec), pk,
                                      float(md.get("cost_usd") or 0.0), incomplete))
 
-    gates = tuple(phase1_deterministic_gates(plugin_root, evals_dir))
-    cv_ok = next(g.passed for g in gates if g.name == "construct-validity")
-    nb_ok = next(g.passed for g in gates if g.name == "null-component-baseline")
+    # Construct-validity / null-baseline gates apply ONLY to plugins that
+    # ship the evals-shape (capability-detected, not a skipped gate). A
+    # DRAFT plugin (no shipped checker) legitimately has no such gate.
+    if evals_dir.exists() and any(evals_dir.iterdir()):
+        gates = tuple(phase1_deterministic_gates(plugin_root, evals_dir))
+        cv_ok = next((g.passed for g in gates if g.name == "construct-validity"), False)
+        nb_ok = next((g.passed for g in gates
+                      if g.name == "null-component-baseline"), False)
+    else:
+        gates = ()
+        cv_ok = nb_ok = False
     # The null component's pass^k IS the deterministic null-baseline: 0 green.
     null_pk = pass_caret_k([False] * max(n_epochs, 5))
 
+    # HONEST trust input — derived from the fixtures ACTUALLY run, NEVER
+    # hardcoded: True only if EVERY scored fixture has a deterministic /
+    # human-verified oracle. An all-DRAFT (subjective) corpus ⇒ False ⇒
+    # trust-tier DRAFT, never auto-upgraded (PROJECT.md §8 / DECISIONS §9).
+    scored_flags = [
+        bool((next(iter(s.scores.values())).metadata or {}).get("scored"))
+        for s in (log.samples or []) if s.scores
+    ]
+    all_det = bool(scored_flags) and all(scored_flags)
+
     trust = assess(TrustInputs(
-        all_oracles_deterministic_or_human_verified=True,  # rust-cc=compiler
+        all_oracles_deterministic_or_human_verified=all_det,
         construct_validity_passed=cv_ok,
         null_baseline_zero=nb_ok,
         review_coverage=0.0,  # not required for a deterministic oracle

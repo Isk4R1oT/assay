@@ -1,10 +1,10 @@
 # llmops-skill-llmops-size
 
-**Component:** `llmops:llmops-size` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-size` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-size` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first.
+[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Report showing recommended GPU type(s), count, total VRAM, and cost-per-token estimates meeting the SLA.
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -156,7 +156,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-haiku-4-5",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-size"
@@ -182,7 +182,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops size for this project. Do not make real network calls.",
+    "input": "What GPU and count do I need to serve 70B model at 1000 req/s with <100ms p95?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

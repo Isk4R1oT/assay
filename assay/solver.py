@@ -69,7 +69,7 @@ async def run_sdk(
     opts.continue_conversation = False
     rec = TraceRecorder(work_cwd=work_cwd)
     checked_init = False
-    async for msg in query(prompt=spec.prompt, options=opts):
+    async for msg in query(prompt=_query_prompt(spec.prompt, opts), options=opts):
         if not checked_init and isinstance(msg, SystemMessage) and msg.subtype == "init":
             adapter.assert_loaded(msg)  # raises ComponentNotLoaded — never silent
             checked_init = True
@@ -94,7 +94,7 @@ async def run_sdk_flow(
     async with ClaudeSDKClient(options=opts) as client:
         for i, step in enumerate(fx.flow.steps):
             rec.set_step(i)
-            await client.query(step.input)
+            await client.query(_query_prompt(step.input, opts))
             async for msg in client.receive_response():
                 if (not checked_init and isinstance(msg, SystemMessage)
                         and msg.subtype == "init"):
@@ -110,6 +110,26 @@ async def _drive(
     if spec.entry == "client":
         return await run_sdk_flow(spec, adapter, work_cwd, fx)
     return await run_sdk(spec, adapter, work_cwd)
+
+
+async def _prompt_stream(text: str, session_id: str):
+    """Single user message in the SDK streaming-input shape. Required
+    whenever `can_use_tool` is set — the SDK rejects a bare string prompt
+    in that mode ('can_use_tool callback requires streaming mode')."""
+    yield {
+        "type": "user",
+        "message": {"role": "user", "content": text},
+        "parent_tool_use_id": None,
+        "session_id": session_id,
+    }
+
+
+def _query_prompt(spec_prompt: str, opts: ClaudeAgentOptions):
+    """String prompt is fine (cheapest) UNLESS a mock layer installed a
+    `can_use_tool` callback — then the SDK requires a streaming AsyncIterable."""
+    if opts.can_use_tool is not None:
+        return _prompt_stream(spec_prompt, opts.session_id or str(uuid.uuid4()))
+    return spec_prompt
 
 
 def _trace_to_json(tr: Trace) -> dict[str, object]:

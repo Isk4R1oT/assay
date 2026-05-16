@@ -22,8 +22,12 @@ def _fake_log(passes_per_fx: dict[str, list[bool]]):
         for ep, ok in enumerate(vec):
             score = SimpleNamespace(
                 value="C" if ok else "I",
+                # `scored` is emitted by the real scorer
+                # (inspect_scorers.assay_tiers); a compiler-oracle fixture
+                # is scored=True → the deterministic/CREDIBLE scenario.
                 metadata={"tags": ["rust", "borrow_conflict", "E0499",
                                     "compiler-oracle"],
+                          "scored": True,
                           "cost_usd": 0.42, "cc_version": "2.1.142",
                           "model": "claude-opus-4-7"},
             )

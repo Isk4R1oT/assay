@@ -1,10 +1,10 @@
 # llmops-skill-llmops-rca
 
-**Component:** `llmops:llmops-rca` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-rca` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-rca` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns.
+[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] RCA timeline showing events with identified bottleneck kernel or resource metric anomaly pinpointed to exact time and cause.
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -135,7 +135,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-haiku-4-5",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-rca"
@@ -161,7 +161,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops rca for this project. Do not make real network calls.",
+    "input": "Investigate why the endpoint's p95 latency spiked 3\u00d7 yesterday evening.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

@@ -137,7 +137,10 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     print(p.dim(f"confirmed — driving real Claude Code, ~${proj:.2f} projected…"))
     logs = inspect_eval(
-        rust_cc(corpus=str(corpus), epochs=args.epochs),
+        # Run the FULL corpus — a DRAFT (subjective / no shipped checker)
+        # corpus still RUNS; the scorecard stamps it DRAFT, never hidden
+        # (PROJECT.md §6 / DECISIONS §9). scored_only must NOT block running.
+        rust_cc(corpus=str(corpus), epochs=args.epochs, scored_only=False),
         model="mockllm/model",
         log_dir=args.log_dir,
     )

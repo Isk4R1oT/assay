@@ -1,10 +1,10 @@
 # llmops-subagent-kernel-profiler
 
-**Component:** `llmops:kernel-profiler` (subagent)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:kernel-profiler` (subagent)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `kernel-profiler` (subagent). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns.
+[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Nsight Systems timeline showing kernel breakdown with tensor core utilization % and memory bandwidth; slowest kernel identified.
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -139,7 +139,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-haiku-4-5",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "kernel-profiler"
@@ -165,7 +165,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to kernel profiler for this project. Do not make real network calls.",
+    "input": "Profile CUDA kernels to find which operation dominates execution time.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

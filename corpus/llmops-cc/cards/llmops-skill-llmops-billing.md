@@ -1,10 +1,10 @@
 # llmops-skill-llmops-billing
 
-**Component:** `llmops:llmops-billing` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-billing` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-billing` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first.
+[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] A cost breakdown by date/model/hardware showing current burn rate and remaining budget against the initial plan.
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -152,7 +152,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-haiku-4-5",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-billing"
@@ -178,7 +178,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops billing for this project. Do not make real network calls.",
+    "input": "How much have we spent on RunPod this month so far?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
