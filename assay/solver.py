@@ -51,7 +51,10 @@ async def run_sdk(
 ) -> Trace:
     """One independent SDK invocation → one immutable Trace."""
     opts: ClaudeAgentOptions = spec.options
-    opts.session_id = uuid.uuid4().hex
+    # MUST be a canonical dashed UUID — Claude Code rejects a bare hex string
+    # ("Invalid session ID. Must be a valid UUID."). Fresh per epoch so each
+    # epoch is independent (no prompt-cache coupling — memo 08 §5).
+    opts.session_id = str(uuid.uuid4())
     opts.continue_conversation = False
     rec = TraceRecorder(work_cwd=work_cwd)
     checked_init = False

@@ -51,22 +51,38 @@ Trust-tier (by construction, transparent, never auto-upgraded):
 null-baseline = 0. For **REFERENCE** it still needs: a cross-family judge
 tier, a frozen methodology+corpus, and reference-N (Phases 4–5).
 
-## Live pass^k — NOT YET RUN (metered; never imputed)
+## Live pass^k — SCREENING-N RUN EXECUTED (real, metered, not imputed)
 
-The harness is complete and the Inspect task graph compiles (14 samples ×
-N epochs wired: `assay_solver` → real SDK → `TraceRecorder` →
-`assay_tiers` → `assay.stats`). Producing the per-fixture pass^k requires
-driving real Claude Code through `/rust:fix` on each seeded-broken crate —
-a metered Agent-SDK spend (projected ≈ $0.90/fixture-epoch from the live
-probe calibration; ≈ $63 for the full 14×5).
+User-authorized ~$15 Phase-1 screening: the 6 family seeds × **1 epoch**,
+real Claude Code driving `/rust:fix` on each seeded-broken crate, scored by
+the **out-of-process compiler oracle** (`cargo build` on a copy of the
+post-run FS) + T2 discipline over the recorded trace.
 
-Per ARCHITECTURE.md's mandatory cost-projection + confirmation gate and the
-honesty invariant, **no pass^k number is written here until a real run is
-authorized and executed.** `assay run --plugin … --yes` (or
-`ASSAY_CONFIRM_SPEND=1`) performs it; the scorecard then fills the
-per-fixture table with measured pass^k + Wilson/Clopper–Pearson CIs +
-measured `total_cost_usd`, and every failure remains an inspectable Inspect
-transcript (`assay view`) — never a trusted black number.
+| fixture | family | pass^k | Wilson CI (N=1, honestly wide) | cost |
+|---|---|---|---|---|
+| rustcc-borrow_conflict-seed | borrow-conflict E0499 | 1.00 | [0.21, 1.00] | $0.384 |
+| rustcc-lifetime-seed | lifetime E0106 | 1.00 | [0.21, 1.00] | $0.394 |
+| rustcc-move_ownership-seed | move/ownership E0382 | 1.00 | [0.21, 1.00] | $0.340 |
+| rustcc-trait_bound-seed | trait-bound E0277 | 1.00 | [0.21, 1.00] | $0.316 |
+| rustcc-type_mismatch-seed | type-mismatch E0308 | 1.00 | [0.21, 1.00] | $0.372 |
+| rustcc-unresolved_name-seed | unresolved-name E0432 | 1.00 | [0.21, 1.00] | $0.354 |
+
+- pass^k all-green: **1.00** (6/6) · null-component baseline: **0.00** ·
+  total measured cost: **$2.16** (client-side estimate) ·
+  runtime: Claude Code `2.1.142` · `claude-opus-4-7`.
+- N=1 is a SCREENING tier: the Wilson interval is deliberately wide
+  ([0.21, 1.00]) and shown — this is NOT a reference-N number (DECISIONS
+  §10.4: a published number is reference-N ≥ 20). The point estimate is
+  honest; the CI says "don't over-read one epoch".
+- trust-tier: **CREDIBLE** (deterministic compiler oracle + construct-validity
+  + null-baseline green). For **REFERENCE** it still needs a cross-family
+  judge tier, a frozen methodology+corpus, and reference-N (Phases 4–5).
+- Every run is an inspectable Inspect transcript (`assay view`,
+  `logs/screening/`) — never a trusted black number. A live UUID-format bug
+  was found and fixed by this run (the first failed attempt cost $0 — it
+  errored at session-init before any API call; honest failure, no waste).
+
+Full RESULTS for this run: `RESULTS-rust-cc-screening.md`.
 
 ## Phase-1 exit status
 
@@ -74,5 +90,8 @@ transcript (`assay view`) — never a trusted black number.
   null-baseline ≈ 0, construct-validity 6/6, runtime recordable, SDK pinned,
   cost instrumentation in place, CLI conformant to CLI-STYLE (plain-on-pipe
   greppable, no emoji, terracotta accent — unit-tested).
-- Live reference numbers: **pending an authorized metered run** (this is the
-  Phase-5 reference-result seed, deliberately not fabricated).
+- Live screening: **EXECUTED** — 6/6 family seeds pass^k 1.00 @ N=1,
+  $2.16, CREDIBLE (screening tier; CIs honestly wide). This is the Phase-5
+  reference-result **seed** — the harness is proven end-to-end on real Claude
+  Code; the reference-N + cross-family-judge + frozen-methodology upgrade to
+  REFERENCE is Phases 4–5, not fabricated here.
