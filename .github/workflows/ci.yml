@@ -1,0 +1,25 @@
+name: ci
+
+# Deterministic, $0 gate only. The live SDK suite (metered, slow) is NEVER
+# run in per-commit CI (PROJECT.md §4: periodic manual eval on Max-tier,
+# not free per-commit CI). This job runs ruff + the non-live test set:
+# schema round-trip, T1/T2 pure-function scorers, stats, the construct-validity
+# gate and the null-component baseline logic — all without touching the API.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  deterministic-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync (locked)
+        run: uv sync --locked --extra dev
+      - name: Lint
+        run: uv run ruff check assay tests
+      - name: Deterministic test set (no live SDK)
+        run: uv run pytest -m "not live" -q

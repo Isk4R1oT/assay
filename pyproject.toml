@@ -1,0 +1,50 @@
+[project]
+name = "assay"
+version = "0.1.0"
+description = "Validity-first, gaming-resistant eval harness for shipped Claude Code components. Real Claude Code via the Agent SDK, 3-tier scoring, transparent trust-tier, first credible reference results."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Igor" }]
+keywords = ["claude-code", "eval", "agent", "benchmark", "validity", "anti-gaming"]
+
+dependencies = [
+    "claude-agent-sdk>=0.2.82",
+    "inspect-ai>=0.3.40",
+    "scipy>=1.13",
+    "pydantic>=2.7",
+]
+
+[project.scripts]
+assay = "assay.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["assay"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# Strict-typing project (global CLAUDE.md): flag bare Any, unused, undefined.
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = ["E501"]  # long lines tolerated in tables/prose constants
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "live: hits real Claude Code via the SDK (metered, slow) — deselected by default",
+]
+addopts = "-m 'not live'"

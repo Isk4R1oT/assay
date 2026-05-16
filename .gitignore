@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# uv
+# uv.lock IS committed (reproducibility — PROJECT.md §8.1)
+
+# assay run artifacts (regenerable; reference scorecards under corpus/ ARE committed)
+.assay-work/
+logs/
+*.eval
+
+# OS
+.DS_Store
