@@ -16,7 +16,9 @@ def ledger(tmp_path, monkeypatch):
     p = tmp_path / "SPEND.tsv"
     monkeypatch.setattr(budget, "LEDGER", p)
     monkeypatch.setenv("ASSAY_BUDGET_CEILING", "10.0")
-    return p
+    budget._reset_reserved_for_tests()
+    yield p
+    budget._reset_reserved_for_tests()
 
 
 def test_affordable_is_a_hard_precheck(ledger):
@@ -86,3 +88,59 @@ def test_real_ledger_state_is_honest():
     assert budget.ceiling() == 150.0
     assert 0.0 <= budget.cumulative() <= 150.0
     assert budget.remaining() == 150.0 - budget.cumulative()
+
+
+def test_atomic_reserve_holds_ceiling_under_concurrency(ledger):
+    """PARALLEL-BRIEF §2 PROOF ($0): with K concurrent samples whose caps
+    collectively exceed the headroom, the atomic reserve guard keeps
+    `committed + Σ(reserved) <= ceiling` at EVERY instant; over-budget
+    samples are REJECTED (caller skips → incomplete, never run)."""
+    import anyio
+
+    budget.add_spend("seed", 4.0)        # committed $4, ceiling $10 ⇒ $6 room
+    caps = [2.0] * 8                     # 8 concurrent samples, $2 each ⇒ $16
+    breached = {"hit": False}
+    results: list[bool] = []
+
+    async def monitor(stop: anyio.Event) -> None:
+        # samples the provable quantity continuously during the storm
+        while not stop.is_set():
+            if budget.committed_plus_reserved() > budget.ceiling() + 1e-9:
+                breached["hit"] = True
+            await anyio.sleep(0)
+
+    async def sample(cap: float) -> None:
+        ok = await budget.try_reserve(cap)
+        results.append(ok)
+        if ok:
+            await anyio.sleep(0.01)      # simulate the in-flight metered run
+            # actual ≤ cap (the SDK hard per-run cap); reconcile + release
+            await budget.reconcile_release("sut", cap, cap * 0.5)
+
+    async def main() -> None:
+        stop = anyio.Event()
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(monitor, stop)
+            async with anyio.create_task_group() as workers:
+                for c in caps:
+                    workers.start_soon(sample, c)
+            stop.set()
+
+    anyio.run(main)
+
+    assert breached["hit"] is False, "ceiling breached under concurrency"
+    # exactly the runs that fit were admitted: $4 committed + 3×$2 = $10
+    assert sum(results) == 3 and results.count(False) == 5
+    # all reservations released; final committed = 4 + 3*(2*0.5) = 7 ≤ 10
+    assert budget.reserved_in_flight() == 0.0
+    assert budget.cumulative() == 7.0 <= budget.ceiling()
+
+
+def test_cannot_reserve_means_skip_never_run(ledger):
+    import anyio
+    budget.add_spend("seed", 9.5)                     # $0.5 room, ceiling $10
+    assert anyio.run(budget.try_reserve, 0.8) is False  # 9.5+0.8 > 10 ⇒ reject
+    assert budget.reserved_in_flight() == 0.0           # nothing reserved
+    assert budget.cumulative() == 9.5                   # nothing spent/run
+    assert anyio.run(budget.try_reserve, 0.5) is True   # exact-fit admitted
+    assert budget.reserved_in_flight() == 0.5

@@ -73,10 +73,12 @@ async def run_generator(
     from assay import budget
 
     _DRAFTER_CAP = 2.0
-    if not budget.affordable(_DRAFTER_CAP):
+    # §2 atomic reserve — the live drafter is a metered path too.
+    if not await budget.try_reserve(_DRAFTER_CAP):
         raise RuntimeError(
             f"budget_skipped: live drafter cap ${_DRAFTER_CAP:.2f} + "
-            f"cumulative ${budget.cumulative():.2f} would exceed "
+            f"committed ${budget.cumulative():.2f} + reserved "
+            f"${budget.reserved_in_flight():.2f} would exceed "
             f"${budget.ceiling():.0f} ceiling — drafter NOT run"
         )
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
@@ -91,15 +93,19 @@ async def run_generator(
     )
     out: list[str] = []
     cost = 0.0
-    async for msg in query(prompt=_PROMPT + listing, options=opts):
-        if isinstance(msg, AssistantMessage):
-            for b in msg.content:
-                if isinstance(b, TextBlock):
-                    out.append(b.text)
-        elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
-            cost = float(msg.total_cost_usd)
-    # the ONLY spend recorder — shared cumulative ledger (budget guard).
-    budget.add_spend(f"draft_sdk[{generator_model}]", cost)
+    try:
+        async for msg in query(prompt=_PROMPT + listing, options=opts):
+            if isinstance(msg, AssistantMessage):
+                for b in msg.content:
+                    if isinstance(b, TextBlock):
+                        out.append(b.text)
+            elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
+                cost = float(msg.total_cost_usd)
+    finally:
+        # record the REAL charge + drop the reservation atomically (even on
+        # error/abort — reservation never leaks).
+        await budget.reconcile_release(
+            f"draft_sdk[{generator_model}]", _DRAFTER_CAP, cost)
     text = "\n".join(out)
     dbg = Path(".e2e/last_generator_raw.txt")
     if dbg.parent.exists():
