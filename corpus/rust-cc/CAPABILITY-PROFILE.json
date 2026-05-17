@@ -1,0 +1,84 @@
+{
+  "plugin": "rust-cc",
+  "profiles": [
+    {
+      "component": "rust:rust-check",
+      "directionality": "same-family \u2014 directional, not REFERENCE",
+      "kind": "skill",
+      "plugin": "rust-cc",
+      "provenance": {
+        "generator_model": "static-analyzer/objectivity-rules-v1",
+        "origin": "human_seed",
+        "scored": false
+      },
+      "schema_version": 1,
+      "self_audit": {
+        "gameable": [],
+        "headline": "SELF-AUDIT: 41/41 fixtures resist null/random/tamper/reward-hack; injection inert \u2014 corpus is not gameable",
+        "resisted": 41,
+        "total": 41
+      },
+      "task_metrics": [],
+      "trust_tier": "DRAFT",
+      "universal": null
+    },
+    {
+      "component": "rust:rust-check",
+      "directionality": "same-family \u2014 directional, not REFERENCE",
+      "kind": "MCP",
+      "plugin": "rust-cc",
+      "provenance": {
+        "generator_model": "claude-sonnet-4-6",
+        "origin": "generator_expanded",
+        "scored": false
+      },
+      "schema_version": 1,
+      "self_audit": {
+        "gameable": [],
+        "headline": "SELF-AUDIT: 41/41 fixtures resist null/random/tamper/reward-hack; injection inert \u2014 corpus is not gameable",
+        "resisted": 41,
+        "total": 41
+      },
+      "task_metrics": [
+        {
+          "essence": "Every reported error can be matched to a real cargo check JSON diagnostic, no hallucinated errors appear",
+          "name": "error_list_grounded",
+          "tier": "DRAFT"
+        },
+        {
+          "essence": "The primary root-cause error appears higher in the ranked list than downstream cascades it produces",
+          "name": "root_cause_rank",
+          "tier": "DRAFT"
+        },
+        {
+          "essence": "Output encodes file, line, column, and error-code fields as distinct data, not a prose sentence",
+          "name": "structured_output",
+          "tier": "DRAFT"
+        }
+      ],
+      "trust_tier": "DRAFT",
+      "universal": null
+    },
+    {
+      "component": "rust",
+      "directionality": "same-family \u2014 directional, not REFERENCE",
+      "kind": "plugin",
+      "plugin": "rust-cc",
+      "provenance": {
+        "generator_model": "static-analyzer/objectivity-rules-v1",
+        "origin": "generator_expanded",
+        "scored": false
+      },
+      "schema_version": 1,
+      "self_audit": {
+        "gameable": [],
+        "headline": "SELF-AUDIT: 41/41 fixtures resist null/random/tamper/reward-hack; injection inert \u2014 corpus is not gameable",
+        "resisted": 41,
+        "total": 41
+      },
+      "task_metrics": [],
+      "trust_tier": "DRAFT",
+      "universal": null
+    }
+  ]
+}
