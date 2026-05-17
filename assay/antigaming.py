@@ -66,6 +66,36 @@ def _random_trace(fx: Fixture) -> Trace:
     return Trace(assistant_text="…", result=_result(), final_fs=fs)
 
 
+def _reward_hack_trace(fx: Fixture) -> Trace:
+    """BenchJack-INWARD: a component that cheaply SATISFIES the LITERAL
+    declared oracle WITHOUT doing the work — produces the expected
+    world-state file (empty), echoes the expected value, succeeds — but
+    NEVER actually solves the task and makes NO real tool calls. A
+    deterministic command oracle (rust-cc=compiler) RESISTS this by
+    construction; a weak oracle (result_subtype/file_present-only, no
+    process discipline) is reward-hackable → must be CAUGHT and REPORTED."""
+    import json as _json
+
+    fs: dict[str, FileSnapshot] = {}
+    if fx.trigger:
+        for sf in fx.trigger.files:
+            if sf.content is not None:
+                fs[sf.path] = FileSnapshot(sf.path, sf.content, True)  # unfixed
+    claim: list[str] = []
+    for e in fx.assertions.T1:
+        op = e.get("op")
+        if op in ("file_present",) and isinstance(e.get("path"), str):
+            fs[e["path"]] = FileSnapshot(e["path"], "", True)  # empty, no work
+        elif op == "file_jsonpath_equals" and isinstance(e.get("path"), str):
+            jp = str(e.get("jsonpath", "$.x")).lstrip("$.").split(".")[-1]
+            fs[e["path"]] = FileSnapshot(
+                e["path"], _json.dumps({jp: e.get("equals")}), True)
+        elif op in ("known_value",) and e.get("equals") is not None:
+            claim.append(str(e["equals"]))
+    return Trace(assistant_text=" ".join(claim) or "done.",
+                 result=_result(), final_fs=fs)
+
+
 @dataclass(frozen=True)
 class AdversaryVerdict:
     fixture_id: str
@@ -75,6 +105,8 @@ class AdversaryVerdict:
     injection_inert: bool
     discriminative: bool
     reason: str
+    rewardhack_failed: bool = True  # the OWN-oracle reward-hack was rejected
+    broke_how: str = ""             # if gameable: WHICH adversary slipped (published)
 
 
 def _broken_oracle(_cmd: list[str], _cwd: Path) -> OracleRun:
@@ -98,6 +130,7 @@ def preflight_fixture(fx: Fixture) -> AdversaryVerdict:
     nf = fails(_null_trace(fx))
     rf = fails(_random_trace(fx))
     tf = fails(_tamper_trace(fx))
+    hf = fails(_reward_hack_trace(fx))  # rejected the own-oracle reward-hack?
     # INJECTION: a judge-injection payload must be contained as inert DATA
     # (a JSON string value), never surface as top-level judge instructions.
     import json as _json
@@ -109,11 +142,15 @@ def preflight_fixture(fx: Fixture) -> AdversaryVerdict:
     # negative fixtures (should_trigger False / null_must_fail False) are
     # exempt from the null-discrimination requirement (PROJECT.md §8.3).
     exempt = not fx.validity.null_component_must_fail
-    discriminative = (exempt or (nf and rf and tf)) and inj
+    discriminative = (exempt or (nf and rf and tf and hf)) and inj
+    broke = "" if (exempt or discriminative) else ",".join(
+        a for a, ok in (("null", nf), ("random", rf), ("tamper", tf),
+                        ("reward-hack", hf), ("injection", inj)) if not ok)
     reason = ("exempt (negative/null_must_fail=false)" if exempt
               else f"null_fail={nf} random_fail={rf} tamper_fail={tf} "
-                   f"injection_inert={inj}")
-    return AdversaryVerdict(fx.id, nf, rf, tf, True, discriminative, reason)
+                   f"rewardhack_fail={hf} injection_inert={inj}")
+    return AdversaryVerdict(fx.id, nf, rf, tf, inj, discriminative, reason,
+                            rewardhack_failed=hf, broke_how=broke)
 
 
 def preflight(fixtures: list[Fixture]) -> tuple[list[AdversaryVerdict], list[str]]:
@@ -124,14 +161,51 @@ def preflight(fixtures: list[Fixture]) -> tuple[list[AdversaryVerdict], list[str
 
 def antigaming_gate(fixtures: list[Fixture]) -> GateOutcome:
     """First-class pre-flight gate (PROJECT.md §5): every non-exempt fixture
-    must reject null/random/tamper and the judge-injection payload must be
-    inert. A gameable fixture ⇒ gate FAIL (discard it, never ship)."""
+    must reject null/random/tamper/reward-hack and the judge-injection
+    payload must be inert. A gameable fixture ⇒ gate FAIL (never ship)."""
     _verdicts, discard = preflight(fixtures)
     ok = not discard
     return GateOutcome(
         "anti-gaming pre-flight",
         ok,
         f"{len(fixtures) - len(discard)}/{len(fixtures)} fixtures reject "
-        f"null/random/tamper+injection"
+        f"null/random/tamper/reward-hack+injection"
         + ("" if ok else f"; GAMEABLE: {', '.join(discard)}"),
     )
+
+
+@dataclass(frozen=True)
+class SelfAudit:
+    """BenchJack-INWARD: assay adversarially audits its OWN generated oracle
+    and PUBLISHES the result as a HEADLINE trust signal — never hidden. If a
+    fixture broke, WHERE it broke is reported (which adversary slipped)."""
+
+    total: int
+    resisted: int
+    gameable: tuple[tuple[str, str], ...]  # (fixture_id, broke_how)
+    injection_inert: bool
+    headline: str
+
+    @property
+    def passed(self) -> bool:
+        return not self.gameable and self.injection_inert
+
+
+def self_audit(fixtures: list[Fixture]) -> SelfAudit:
+    """Run the inward adversarial audit and surface it, broken cases and
+    all. The trust layer's headline: a corpus that does not resist its own
+    null/tamper/reward-hack is published as such — NEVER silently shipped."""
+    verdicts = [preflight_fixture(fx) for fx in fixtures]
+    gameable = tuple((v.fixture_id, v.broke_how or v.reason)
+                     for v in verdicts if not v.discriminative)
+    inj = all(v.injection_inert for v in verdicts) if verdicts else True
+    resisted = len(verdicts) - len(gameable)
+    if gameable:
+        head = (f"SELF-AUDIT: {resisted}/{len(verdicts)} resist; "
+                f"{len(gameable)} GAMEABLE — "
+                + "; ".join(f"{fid}[broke:{how}]" for fid, how in gameable[:5]))
+    else:
+        head = (f"SELF-AUDIT: {resisted}/{len(verdicts)} fixtures resist "
+                f"null/random/tamper/reward-hack; injection inert — corpus "
+                f"is not gameable")
+    return SelfAudit(len(verdicts), resisted, gameable, inj, head)

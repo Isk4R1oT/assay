@@ -156,6 +156,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         evals_dir=evals_dir, n_epochs=args.epochs,
         methodology_frozen=Path("METHODOLOGY.lock").exists(),
         cross_family_judge=False,
+        corpus_fixtures=fixtures,  # Step E: headline self-audit signal
     )
     print(render(sc))
     out_md = Path(f"RESULTS-{plugin_root.name}-v0.md")

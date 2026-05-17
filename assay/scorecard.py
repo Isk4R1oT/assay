@@ -47,6 +47,7 @@ class Scorecard:
     model: str
     runtime_recorded: bool
     notes: list[str] = field(default_factory=list)
+    self_audit: object | None = None  # antigaming.SelfAudit — headline signal
 
 
 def _epoch_vectors(log: EvalLog) -> dict[str, list[bool]]:
@@ -68,6 +69,7 @@ def build_scorecard(
     methodology_frozen: bool,
     cross_family_judge: bool,
     reference_n: int = 20,
+    corpus_fixtures: list | None = None,
 ) -> Scorecard:
     vectors = _epoch_vectors(log)
     fixtures: list[FixtureScore] = []
@@ -133,11 +135,21 @@ def build_scorecard(
     if any(f.incomplete for f in fixtures):
         notes.append("some fixtures incomplete — pass^k NOT imputed for them")
 
+    # BenchJack-inward self-audit — a HEADLINE trust signal (Step E),
+    # published even when it breaks (never hidden).
+    sa = None
+    if corpus_fixtures is not None:
+        from assay.antigaming import self_audit
+        sa = self_audit(corpus_fixtures)
+        if not sa.passed:
+            notes.append("self-audit FOUND gameable fixtures (see headline) "
+                         "— published, NOT hidden")
+
     return Scorecard(
         plugin=plugin, n_epochs=n_epochs, fixtures=tuple(fixtures),
         gates=gates, null_passk=null_pk, trust=trust,
         total_cost_usd=round(total_cost, 4), cc_version=cc_version, model=model,
-        runtime_recorded=runtime_recorded, notes=notes,
+        runtime_recorded=runtime_recorded, notes=notes, self_audit=sa,
     )
 
 
@@ -170,6 +182,8 @@ def render(sc: Scorecard, mode: ColorMode | None = None) -> str:
             L.append(f"  gate {g.name} {'PASS' if g.passed else 'FAIL'} :: {g.detail}")
         L.append(f"  pass^k_all_green {overall:.2f}")
         L.append(f"  null_baseline {sc.null_passk.pass_caret_k:.2f}")
+        if sc.self_audit is not None:
+            L.append(f"  {sc.self_audit.headline}")
         L.append(f"  trust {sc.trust.tier} :: {sc.trust.reason}")
         L.append(f"  cost_usd {sc.total_cost_usd:.4f}")
         L.append(f"  runtime cc={sc.cc_version or 'n/a'} model={sc.model or 'n/a'}")
@@ -203,6 +217,11 @@ def render(sc: Scorecard, mode: ColorMode | None = None) -> str:
         tag = pen.success("pass") if g.passed else pen.error("FAIL")
         L.append(row(pen.faint(CONNECTOR + " ") + pen.dim(f"{g.name} ") + tag
                      + pen.faint(" · " + g.detail)))
+    if sc.self_audit is not None:
+        sa = sc.self_audit
+        tag = pen.success("resists") if sa.passed else pen.error("GAMEABLE")
+        L.append(row(pen.accent("self-audit ") + tag
+                     + pen.faint(" · " + sa.headline)))
     L.append(row(pen.accent("trust ") + pen.accent(sc.trust.tier)
                  + pen.faint(" · " + sc.trust.reason)))
     L.append(row(pen.dim(
@@ -223,6 +242,23 @@ def write_results_md(sc: Scorecard, path: Path) -> None:
         f"- trust-tier: **{sc.trust.tier}** — {sc.trust.reason}",
         f"- measured cost: ${sc.total_cost_usd:.4f} (client-side estimate)",
         "",
+    ]
+    if sc.self_audit is not None:
+        sa = sc.self_audit
+        lines += [
+            "## Self-audit (adversarial, BenchJack-inward) — HEADLINE",
+            "",
+            f"- **{'RESISTS' if sa.passed else 'GAMEABLE'}** — {sa.headline}",
+            f"- {sa.resisted}/{sa.total} fixtures reject "
+            f"null/random/tamper/reward-hack · injection inert: "
+            f"{sa.injection_inert}",
+        ]
+        if sa.gameable:
+            lines.append("- **published, NOT hidden — where it broke:**")
+            for fid, how in sa.gameable:
+                lines.append(f"  - `{fid}` broke on: {how}")
+        lines.append("")
+    lines += [
         "## Deterministic validity gates ($0, no API)",
         "",
     ]
