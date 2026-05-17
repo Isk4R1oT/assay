@@ -31,9 +31,12 @@ def test_freeze_is_explicit_and_green():
     assert d.frozen, f"freeze drifted/unset: {d.reason}"
     lock = json.loads((ROOT / "METHODOLOGY.lock").read_text())
     ver = lock["methodology_version"]
-    assert ver.startswith("assay-methodology-0.")
-    # explicitly re-frozen past the pre-correction baseline (never silent)
-    assert ver >= "assay-methodology-0.2"
+    # version-major-agnostic: an EXPLICIT bumped lock past the pre-correction
+    # baseline (0.2). The major may progress (…0.9 → 1.0) on explicit
+    # re-freeze — that IS explicit, not silent (assert the property).
+    assert ver.startswith("assay-methodology-")
+    num = tuple(int(x) for x in ver.rsplit("-", 1)[1].split("."))
+    assert num >= (0, 2), f"freeze not bumped past baseline: {ver}"
     assert "corpus/rust-cc/rust-cc.jsonl" in lock["corpora"]
     assert "corpus/llmops-cc/llmops-cc.jsonl" in lock["corpora"]
 

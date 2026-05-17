@@ -1,11 +1,11 @@
 {
   "corpora": {
-    "corpus/YouGlieMCP/YouGlieMCP.jsonl": "59b747da9762323f9c74b3b4a7eb13bf5e08ee4d6d6548081ce53dccb51d79d0",
-    "corpus/llmops-cc/llmops-cc.jsonl": "3c7bb6d73ef42db1dae7b0809a49b2c3186a2acf0cb221b484b26889acfbf849",
-    "corpus/rust-cc/rust-cc.jsonl": "f776cc355958f7c70a5008c816d63d7587092a725c5e5bcb1b45f77fbfddf064"
+    "corpus/YouGlieMCP/YouGlieMCP.jsonl": "3b1eb67906c9857f20edf984eb7d61fd43e3854e3c9dcf76a417eefae9ded9d7",
+    "corpus/llmops-cc/llmops-cc.jsonl": "e8c8f59cb5c949174e303b9c44f7e16c48f66d53efa42179400538897e4c0e22",
+    "corpus/rust-cc/rust-cc.jsonl": "a544270a40e1c89933f846d05924a2fcd4aa2c1489b6c8345876d7afc18ee2e0"
   },
-  "frozen_at": "2026-05-17T07:11:04.528013+00:00",
-  "methodology_version": "assay-methodology-0.9",
+  "frozen_at": "2026-05-17T07:15:57.890625+00:00",
+  "methodology_version": "assay-methodology-1.0",
   "protocol": {
     "assay/antigaming.py": "92ed7d98bedc49f7ed90422888dedb6022500a231dd2f7da57b90395935ab31f",
     "assay/schema.py": "e413fed53bf866431343087ff4c959c569673728832f3333767d30b00708aee9",
