@@ -201,6 +201,36 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profile(args: argparse.Namespace) -> int:
+    """Emit the unified portable artifact (Step F): one capability-profile +
+    trust-tier per portable kind. $0 — corpus + self-audit, no live run."""
+    from pathlib import Path as _P
+
+    from assay.antigaming import self_audit
+    from assay.artifact import build_portfolio
+    from assay.dataset import load_fixtures
+
+    p = _pen()
+    plugin_root = _P(args.plugin).resolve()
+    corpus = _P(args.corpus or f"corpus/{plugin_root.name}/{plugin_root.name}.jsonl")
+    if not corpus.exists():
+        print(p.error(f"corpus not found: {corpus} — run `assay init` first"))
+        return 2
+    fixtures = load_fixtures(corpus)
+    sa = self_audit(fixtures)
+    port = build_portfolio(plugin_root.name, fixtures, self_audit=sa,
+                           directionality="same-family — directional, not REFERENCE")
+    out = _P(args.out or f"corpus/{plugin_root.name}/CAPABILITY-PROFILE.json")
+    out.write_text(port.to_json() + "\n")
+    print(f"{p.bullet()} portable artifact → {out} "
+          f"({len(port.profiles)} profiles · kinds: "
+          f"{', '.join(sorted(port.kinds()))})")
+    print(p.faint(f"  {sa.headline}"))
+    print(p.dim("  trust-tier per profile is honest & never auto-upgraded "
+                "(deterministic/human-verified ⇒ CREDIBLE; else DRAFT)."))
+    return 0
+
+
 def cmd_view(args: argparse.Namespace) -> int:
     p = _pen()
     log_dir = args.log_dir or "logs"
@@ -247,6 +277,13 @@ def main(argv: list[str] | None = None) -> int:
     pv = sub.add_parser("view", help="open the every-failure transcript")
     pv.add_argument("--log-dir", default="logs")
     pv.set_defaults(fn=cmd_view)
+
+    pp = sub.add_parser("profile", help="emit the unified portable "
+                        "capability-profile + trust-tier artifact ($0)")
+    pp.add_argument("--plugin", required=True)
+    pp.add_argument("--corpus", default=None)
+    pp.add_argument("--out", default=None)
+    pp.set_defaults(fn=cmd_profile)
 
     args = ap.parse_args(argv)
     return int(args.fn(args))
