@@ -97,3 +97,33 @@ def verify_freeze(repo_root: Path) -> DriftReport:
                            "re-baseline (DECISIONS §10.3)")
     return DriftReport(True, (), f"frozen @ {d.get('methodology_version')} "
                        f"({d.get('frozen_at')}) — protocol+corpus intact")
+
+
+# --- §3.E.ii run-start protocol HASH-PIN (proactive, not post-hoc) --------
+
+class ProtocolDrifted(RuntimeError):
+    """A FROZEN protocol module changed MID-RUN (e.g. a concurrent mutmut
+    mutation). The run is HALTed immediately — any number it would produce
+    is computed against a drifted protocol and is therefore invalid
+    (DECISIONS §10.3). Caught proactively at the pin, never by post-hoc
+    SHA forensics (CORPUS-VALIDITY-FIX-BRIEF §3.E.ii)."""
+
+
+def pin_protocol(repo_root: Path) -> dict[str, str]:
+    """Snapshot the sha256 of every protocol module AT RUN START. The run
+    is valid only if this pin still holds when the numbers are produced."""
+    return {m: _sha(repo_root / m) for m in _PROTOCOL_MODULES}
+
+
+def assert_protocol_intact(repo_root: Path, pin: dict[str, str]) -> None:
+    """HALT (raise ProtocolDrifted) the instant any pinned protocol module
+    differs from its run-start hash. Returns None iff intact."""
+    drifted = [
+        m for m, want in pin.items()
+        if not (repo_root / m).exists() or _sha(repo_root / m) != want
+    ]
+    if drifted:
+        raise ProtocolDrifted(
+            "FROZEN protocol modules changed mid-run — HALT (numbers "
+            f"invalid, DECISIONS §10.3): {', '.join(sorted(drifted))}"
+        )

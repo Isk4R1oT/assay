@@ -12,11 +12,13 @@ from the denominator (RDI item 9 / PROJECT.md §5).
 
 from __future__ import annotations
 
+import os
 import shutil
 import uuid
 from dataclasses import asdict
 from pathlib import Path
 
+import anyio
 from claude_agent_sdk import (
     ClaudeAgentOptions,
     ClaudeSDKClient,
@@ -138,6 +140,25 @@ async def _drive(
     return await run_sdk(spec, adapter, work_cwd)
 
 
+def _watchdog_sec() -> float:
+    """Per-fixture wall-clock bound (CORPUS-VALIDITY-FIX-BRIEF §3.E.i). One
+    pathological fixture (the v1 `rust-*-eval` message-reader hang) must
+    NEVER wedge the suite — it is bounded to an honest-incomplete record.
+    Generous default; env-overridable; floored just above 0 so it can
+    never be a zero/negative deadline (anyio.fail_after(0))."""
+    return max(1.0, float(os.environ.get("ASSAY_FIXTURE_WATCHDOG_SEC", "900")))
+
+
+async def _drive_watchdogged(
+    spec: InvocationSpec, adapter: ComponentAdapter, work_cwd: Path, fx: Fixture
+) -> Trace:
+    """`_drive` under a hard per-fixture deadline. A hang raises
+    TimeoutError (anyio) → the caller records an honest-incomplete sample;
+    it is NEVER imputed and the next fixture still runs."""
+    with anyio.fail_after(_watchdog_sec()):
+        return await _drive(spec, adapter, work_cwd, fx)
+
+
 async def _prompt_stream(text: str, session_id: str):
     """Single user message in the SDK streaming-input shape. Required
     whenever `can_use_tool` is set — the SDK rejects a bare string prompt
@@ -219,7 +240,7 @@ def assay_solver() -> Solver:
         _released = False
         try:
             spec = _prepare(adapter, fx, work_cwd, drop_mock_ids=set())
-            trace = await _drive(spec, adapter, work_cwd, fx)
+            trace = await _drive_watchdogged(spec, adapter, work_cwd, fx)
             # record the REAL metered charge + drop the reservation, atomically
             actual = (trace.result.total_cost_usd
                       if (trace.result and trace.result.total_cost_usd) else 0.0)
@@ -236,6 +257,7 @@ def assay_solver() -> Solver:
                 # counterfactual" (correct, never fabricated).
                 if not await budget.try_reserve(cap):
                     break
+                cf_timed_out = False
                 try:
                     cf_cwd = work_cwd.parent / f"cf-{uuid.uuid4().hex[:6]}"
                     shutil.copytree(work_cwd, cf_cwd)
@@ -245,19 +267,41 @@ def assay_solver() -> Solver:
                             target.unlink()
                     drop = {str(rm_mock)} if isinstance(rm_mock, str) else set()
                     cf_spec = _prepare(adapter, fx, cf_cwd, drop_mock_ids=drop)
-                    cf_trace = await _drive(cf_spec, adapter, cf_cwd, fx)
+                    # the counterfactual is also watchdogged — a hung cf must
+                    # NOT wedge the suite either; it is just skipped (the T2
+                    # op then honestly fails "no counterfactual").
+                    cf_trace = await _drive_watchdogged(cf_spec, adapter,
+                                                        cf_cwd, fx)
                     cf_actual = (cf_trace.result.total_cost_usd
                                  if (cf_trace.result
                                      and cf_trace.result.total_cost_usd) else 0.0)
+                except TimeoutError:
+                    cf_timed_out = True
                 finally:
                     await budget.reconcile_release(f"cf[{fx.id}]", cap,
                                                    locals().get("cf_actual", 0.0))
+                if cf_timed_out:
+                    break  # bounded; honest "no counterfactual", never faked
                 key = str(rm_mock or rm_file or "cf")
                 counterfactuals[key] = _trace_to_json(cf_trace)
 
             state.metadata["assay"] = {
                 "trace": _trace_to_json(trace),
                 "counterfactuals": counterfactuals,
+                "work_cwd": str(work_cwd),
+            }
+        except TimeoutError:
+            # §3.E.i WATCHDOG: a hung fixture is bounded to an HONEST-
+            # INCOMPLETE record (trace=None, never imputed, never faked) —
+            # mirrors budget_skipped. The suite is NOT wedged; the next
+            # fixture runs. The reservation is released in `finally`.
+            state.metadata["assay"] = {
+                "trace": None,
+                "error": (f"watchdog_timeout: fixture exceeded "
+                          f"{_watchdog_sec():.0f}s — bounded to honest-"
+                          f"incomplete so one fixture cannot wedge the "
+                          f"suite (CORPUS-VALIDITY-FIX-BRIEF §3.E.i)"),
+                "watchdog_timeout": True,
                 "work_cwd": str(work_cwd),
             }
         except Exception as exc:  # recorded, scores 0, never hidden

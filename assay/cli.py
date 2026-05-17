@@ -183,8 +183,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     # ONLY: epochs, full corpus and the judge are byte-identical (NOT
     # serial-only anymore — that was the abort cause).
     from assay import budget as _b
+    from assay.freeze import (
+        ProtocolDrifted,
+        assert_protocol_intact,
+        pin_protocol,
+    )
     from assay.scorecard import build_scorecard, render, write_results_md
     from assay.tasks.rust_cc import rust_cc
+
+    # §3.E.ii: HASH-PIN the frozen protocol at run start. If any protocol
+    # module drifts mid-run (e.g. a concurrent mutmut mutation) the run
+    # HALTs BEFORE producing a scorecard — never a number against a
+    # drifted protocol, caught proactively (not post-hoc SHA forensics).
+    _repo = Path(".").resolve()
+    _pin = pin_protocol(_repo)
 
     k = _resolve_max_samples()
     rel = bool(getattr(args, "release", False))
@@ -204,6 +216,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         fail_on_error=False,
     )
     log = logs[0] if isinstance(logs, list) else logs
+    try:
+        assert_protocol_intact(_repo, _pin)
+    except ProtocolDrifted as exc:
+        print(p.error(f"HALT — {exc}"))
+        print(p.dim("  no scorecard produced; the run is invalid against a "
+                    "drifted protocol (re-freeze + re-run)."))
+        return 4
     sc = build_scorecard(
         log, plugin=plugin_root.name, plugin_root=plugin_root,
         evals_dir=evals_dir, n_epochs=args.epochs,
