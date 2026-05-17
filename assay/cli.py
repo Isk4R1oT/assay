@@ -26,6 +26,21 @@ def _banner(p: Pen, plugin: str, n: int, k: int) -> str:
     return p.faint(f"assay 0.1 · {plugin} · real Claude Code (sdk) · {n}×{k}")
 
 
+def _resolve_max_samples() -> int:
+    """PARALLEL-BRIEF §3: conservative configurable concurrency K. THROUGHPUT
+    ONLY — K is an Inspect `eval()` knob; it never touches epochs, the corpus,
+    or the judge (those live in the rust_cc Task, independent of K). Floored
+    at 1 so a hostile/empty env can only ever SERIALIZE, never disable the
+    §2 reserve guard or the run."""
+    import os
+
+    raw = os.environ.get("ASSAY_MAX_SAMPLES", "6")
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 6
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     import os
 
@@ -138,22 +153,28 @@ def cmd_run(args: argparse.Namespace) -> int:
     # 3. confirmed → drive the real Inspect+SDK suite.
     from inspect_ai import eval as inspect_eval
 
+    # PARALLEL-BRIEF §1/§3: Inspect's REAL concurrency primitives (verified
+    # vs the official inspect.aisi.org.uk parallelism reference:
+    # max_samples default = max_connections+1=11; max_subprocesses default =
+    # os.cpu_count()). Conservative configurable K (default 6) — the §2
+    # ATOMIC RESERVE guard bounds COST at ANY K, so concurrency is THROUGHPUT
+    # ONLY: epochs, full corpus and the judge are byte-identical (NOT
+    # serial-only anymore — that was the abort cause).
+    from assay import budget as _b
     from assay.scorecard import build_scorecard, render, write_results_md
     from assay.tasks.rust_cc import rust_cc
 
-    print(p.dim(f"confirmed — driving real Claude Code, ~${proj:.2f} projected…"))
+    k = _resolve_max_samples()
+    print(p.dim(f"confirmed — driving real Claude Code, ~${proj:.2f} "
+                f"projected, parallel K={k} (reserve-guarded ≤ "
+                f"${_b.ceiling():.0f})…"))
     logs = inspect_eval(
-        # Run the FULL corpus — a DRAFT (subjective / no shipped checker)
-        # corpus still RUNS; the scorecard stamps it DRAFT, never hidden
-        # (PROJECT.md §6 / DECISIONS §9). scored_only must NOT block running.
+        # FULL corpus (scored_only=False), full epochs — fidelity unchanged.
         rust_cc(corpus=str(corpus), epochs=args.epochs, scored_only=False),
         model="mockllm/model",
         log_dir=args.log_dir,
-        # STRICTLY SEQUENTIAL so the solver's hard suite-budget pre-check is
-        # race-free (no concurrent in-flight SDK spend). Full fidelity —
-        # this serializes, it does NOT reduce epochs/fixtures/judge.
-        max_samples=1,
-        max_subprocesses=1,
+        max_samples=k,                     # concurrent samples (throughput)
+        max_subprocesses=max(k, 4),        # sized for the SUT subprocess fan-out
         fail_on_error=False,
     )
     log = logs[0] if isinstance(logs, list) else logs
