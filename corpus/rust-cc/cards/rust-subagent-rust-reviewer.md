@@ -1,10 +1,18 @@
 # rust-subagent-rust-reviewer
 
-**Component:** `rust:rust-reviewer` (subagent)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-reviewer` (subagent)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Second-opinion review report surfaces idiomatic improvements and compiler-blind hazards with specific remediation.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Independent reviewer that audits diffs for non-compiler-caught issues: non-idiomatic patterns, API footguns, hidden panics, and unsafe correctness. success: Review finds at least one `.unwrap()` in a production code path or one non-idiomatic pattern (e.g., returning Vec where impl Iterator is preferable) with file path, line number, and a concrete suggested fix — not generic Rust advice. realistic-failure: Correct but uncommon patterns (e.g., properly implemented Pin<Box<dyn Future>> with explicit lifetime management) may be flagged as suspicious due to surface-level unfamiliarity, producing a false-positive that erodes reviewer trust.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **compiler_blind_spot_finding** [DRAFT] — At least one finding is something cargo check and clippy would not report on that code
+- **finding_location_precise** [DRAFT] — Each finding includes a file path and line reference within the submitted diff
+- **sound_pattern_not_flagged** [DRAFT] — Correct but non-standard idiomatic patterns are not false-positived as hazards
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -55,6 +63,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-subagent-rust-reviewer",
+  "metrics": [
+    {
+      "essence": "At least one finding is something cargo check and clippy would not report on that code",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "compiler_blind_spot_finding"
+    },
+    {
+      "essence": "Each finding includes a file path and line reference within the submitted diff",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "finding_location_precise"
+    },
+    {
+      "essence": "Correct but non-standard idiomatic patterns are not false-positived as hazards",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "sound_pattern_not_flagged"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -116,7 +144,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-reviewer"
@@ -142,7 +170,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "independent review of this change",
+    "input": "independently review this diff for things the compiler won't catch \u2014 idiomatic patterns, API design, hidden panics, anything production-risky",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

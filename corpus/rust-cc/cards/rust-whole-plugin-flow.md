@@ -6,6 +6,12 @@
 
 Whole-plugin multi-step flow in one session — the artifact single-turn evals do not have.
 
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
+
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
 ## case (machine block — the compiler reads ONLY this)
@@ -58,6 +64,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     ]
   },
   "id": "rust-whole-plugin-flow",
+  "metrics": [],
   "mocks": [
     {
       "is_error": false,

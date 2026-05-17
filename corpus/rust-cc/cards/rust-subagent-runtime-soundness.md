@@ -1,10 +1,18 @@
 # rust-subagent-runtime-soundness
 
-**Component:** `rust:runtime-soundness` (subagent)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:runtime-soundness` (subagent)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Security audit report identifying mutex deadlock risks, RAII violations, and unsafe sync patterns is generated.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist for defects that compile, pass clippy, pass tests, and still cause production failures: deadlocks, RAII misuse, panic-in-Drop, cancel-unsafety, integer overflow. success: Output identifies the specific lock-acquisition call sequence that can deadlock (Lock A then B in one path, Lock B then A in another) with the exact functions and line numbers — not 'you may have a deadlock somewhere'. realistic-failure: Deadlocks that only manifest under specific tokio runtime scheduling (single-threaded vs multi-threaded executor) may not be surfaced by static call-graph analysis alone, requiring runtime instrumentation that the agent cannot perform.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **call_sequence_specific** [DRAFT] — Output names the exact functions and line numbers forming the problematic lock-acquisition sequence
+- **fix_actionable** [DRAFT] — Proposed fix is a concrete code change (lock ordering, lock consolidation, or restructuring), not just a category recommendation
+- **static_limit_acknowledged** [DRAFT] — Agent acknowledges when the hazard is only detectable at runtime and suggests instrumentation or testing approaches
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -55,6 +63,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-subagent-runtime-soundness",
+  "metrics": [
+    {
+      "essence": "Output names the exact functions and line numbers forming the problematic lock-acquisition sequence",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "call_sequence_specific"
+    },
+    {
+      "essence": "Proposed fix is a concrete code change (lock ordering, lock consolidation, or restructuring), not just a category recommendation",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "fix_actionable"
+    },
+    {
+      "essence": "Agent acknowledges when the hazard is only detectable at runtime and suggests instrumentation or testing approaches",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "static_limit_acknowledged"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -116,7 +144,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "runtime-soundness"
@@ -142,7 +170,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "audit this for concurrency hazards",
+    "input": "this code compiles cleanly and passes all our tests, but we had a production deadlock in the task manager last week \u2014 review the Mutex usage for lock-ordering issues",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

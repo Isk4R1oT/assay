@@ -1,10 +1,18 @@
 # rust-skill-rust-check
 
-**Component:** `rust:rust-check` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-check` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Output displays compilation status with errors/warnings ranked by severity and file location.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Lightweight first-pass diagnostic that runs cargo check/clippy and surfaces ranked, parsed compiler errors as structured feedback. success: Output contains a ranked list of compiler errors with error codes, file paths, and line numbers sourced from actual JSON compiler output — not reconstructed from memory. realistic-failure: On a project where a single macro expansion spawns hundreds of downstream errors, the ranking heuristic may list cascading symptoms before the true root-cause error.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **error_list_grounded** [DRAFT] — Every reported error can be matched to a real cargo check JSON diagnostic, no hallucinated errors appear
+- **root_cause_rank** [DRAFT] — The primary root-cause error appears higher in the ranked list than downstream cascades it produces
+- **structured_output** [DRAFT] — Output encodes file, line, column, and error-code fields as distinct data, not a prose sentence
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -51,6 +59,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-check",
+  "metrics": [
+    {
+      "essence": "Every reported error can be matched to a real cargo check JSON diagnostic, no hallucinated errors appear",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "error_list_grounded"
+    },
+    {
+      "essence": "The primary root-cause error appears higher in the ranked list than downstream cascades it produces",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "root_cause_rank"
+    },
+    {
+      "essence": "Output encodes file, line, column, and error-code fields as distinct data, not a prose sentence",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "structured_output"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -112,7 +140,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-check"
@@ -138,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "is it green",
+    "input": "what's broken in this project \u2014 show me the errors ranked",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

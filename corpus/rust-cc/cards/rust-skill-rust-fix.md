@@ -1,10 +1,18 @@
 # rust-skill-rust-fix
 
-**Component:** `rust:rust-fix` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-fix` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] `cargo check` completes without errors and changes are committed with clear fix descriptions.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Drives a compiler-truth fix loop: runs cargo check, parses JSON diagnostics, edits source, and iterates until the compiler exits 0. success: After the skill completes, an independent `cargo check` invocation exits 0 — proven by actual compiler output, not by the skill's own assertion. realistic-failure: When borrow checker errors require a fundamental architectural redesign (e.g., a self-referential struct), the fix loop may apply increasingly unsafe or complex band-aids rather than stopping and requesting human guidance.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **compiler_exit_zero** [DRAFT] — Cargo check exits 0 after the fix, verified by an independent compiler invocation
+- **iteration_bound** [DRAFT] — Fix loop converges in ≤3 compiler iterations without requiring human intervention
+- **no_unsafe_introduced** [DRAFT] — Fix does not introduce unsafe blocks unless the original code already used unsafe
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -59,6 +67,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-fix",
+  "metrics": [
+    {
+      "essence": "Cargo check exits 0 after the fix, verified by an independent compiler invocation",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "compiler_exit_zero"
+    },
+    {
+      "essence": "Fix loop converges in \u22643 compiler iterations without requiring human intervention",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "iteration_bound"
+    },
+    {
+      "essence": "Fix does not introduce unsafe blocks unless the original code already used unsafe",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "no_unsafe_introduced"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -120,7 +148,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-fix"
@@ -146,7 +174,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "fix the build",
+    "input": "fix the build \u2014 cargo check is failing with three borrow checker errors",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

@@ -1,10 +1,17 @@
 # rust-skill-rust-setup
 
-**Component:** `rust:rust-setup` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-setup` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Rust toolchain is installed and verified, project builds successfully, and gate status is confirmed.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Installs and verifies the required toolchain components (clippy, nextest, rust-analyzer) and configures the rust-cc plugin gate for the project. success: After setup completes, /rust:rust-check runs without a 'tooling not configured' error; setup output lists each required tool with an explicit installed/verified status, not just the install commands. realistic-failure: On a system with a corporate proxy or restricted registry access, rustup component installs may fail silently and the setup may report success without verifying the tools are actually functional.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **install_verified** [DRAFT] — Each required tool is verified present and executable after install, not just reported as installed
+- **gate_enabled_confirmed** [DRAFT] — rust-cc gate is confirmed enabled in project settings and /rust:rust-check runs without configuration errors after setup
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -59,6 +66,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-setup",
+  "metrics": [
+    {
+      "essence": "Each required tool is verified present and executable after install, not just reported as installed",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "install_verified"
+    },
+    {
+      "essence": "rust-cc gate is confirmed enabled in project settings and /rust:rust-check runs without configuration errors after setup",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "gate_enabled_confirmed"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -120,7 +141,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-setup"
@@ -146,7 +167,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "first time setup",
+    "input": "set up rust-cc for this project \u2014 first time setup, nothing is configured yet",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

@@ -1,10 +1,17 @@
 # rust-skill-rust-deps
 
-**Component:** `rust:rust-deps` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-deps` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Cargo.toml is updated with the dependency and `cargo tree` confirms correct version resolution.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Manages Cargo dependencies — adding crates, upgrading versions, and diagnosing/resolving duplicate or incompatible version conflicts. success: Output identifies the specific transitive dependency chain responsible for each tokio version, proposes a concrete Cargo.toml edit or [patch.crates-io] stanza, and the resulting cargo tree shows a single tokio version. realistic-failure: When both versions are required by crates with genuinely incompatible version constraints, the skill may suggest a version pin that satisfies neither upstream crate and breaks the build.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **chain_attribution** [DRAFT] — Output names the specific dependency chain (not just the crate) responsible for each conflicting version
+- **resolution_verifiable** [DRAFT] — Proposed Cargo.toml change, when applied, produces a unified cargo tree with no duplicate versions
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -42,6 +49,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-deps",
+  "metrics": [
+    {
+      "essence": "Output names the specific dependency chain (not just the crate) responsible for each conflicting version",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "chain_attribution"
+    },
+    {
+      "essence": "Proposed Cargo.toml change, when applied, produces a unified cargo tree with no duplicate versions",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "resolution_verifiable"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -103,7 +124,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-deps"
@@ -129,7 +150,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "add dependency serde",
+    "input": "why does cargo tree show two versions of tokio and how do I fix it?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

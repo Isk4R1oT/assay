@@ -6,6 +6,12 @@
 
 Component `rust-fix` (slash_command). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first.
 
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
+
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
 ## case (machine block — the compiler reads ONLY this)
@@ -59,6 +65,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-slash_command-rust-fix",
+  "metrics": [],
   "mocks": [
     {
       "is_error": false,

@@ -1,10 +1,18 @@
 # rust-skill-rust-harden
 
-**Component:** `rust:rust-harden` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-harden` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Comprehensive pre-PR report covering tests, coverage, security audit, and mutation testing results is generated.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Executes the full pre-PR hardening suite: mutation testing, cargo audit, and production-hazard review beyond what the compiler catches. success: Output report covers cargo audit vulnerability findings, mutation test score (% mutants killed), and at least one production-hazard category (panic paths, lock misuse, cancel-unsafety) — not just a compilation status. realistic-failure: On a large codebase, cargo-mutants may exhaust its default timeout budget and report partial results that are mistaken for a complete run.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **audit_result_present** [DRAFT] — Report includes cargo audit output with vulnerability count or explicit clean confirmation
+- **mutation_score_present** [DRAFT] — Report includes a numeric mutation test score or explicit count of surviving mutants
+- **hazard_category_covered** [DRAFT] — At least one runtime-hazard category is evaluated and reported, not just static linting
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -51,6 +59,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-harden",
+  "metrics": [
+    {
+      "essence": "Report includes cargo audit output with vulnerability count or explicit clean confirmation",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "audit_result_present"
+    },
+    {
+      "essence": "Report includes a numeric mutation test score or explicit count of surviving mutants",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "mutation_score_present"
+    },
+    {
+      "essence": "At least one runtime-hazard category is evaluated and reported, not just static linting",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "hazard_category_covered"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -112,7 +140,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-harden"
@@ -138,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "is this ready to ship",
+    "input": "run the heavy checks before I open this PR \u2014 mutation testing and a security audit of the deps",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

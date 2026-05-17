@@ -1,10 +1,18 @@
 # rust-skill-rust-test
 
-**Component:** `rust:rust-test` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `rust:rust-test` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] All tests execute and pass with coverage metrics reported showing statement/branch coverage.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Runs the test suite via cargo nextest (or cargo test) and reports individual test outcomes parsed from JSON output with failing details. success: Output names each failing test with its specific assertion failure or panic message, parsed from nextest's JSON output — not just an exit code or aggregate count. realistic-failure: Tests marked #[ignore] that would catch the regression are silently excluded, and the output reports 'all tests pass' without disclosing that relevant tests were skipped.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+- **individual_test_outcomes** [DRAFT] — Output lists each test name and pass/fail status from parsed JSON, not just aggregate counts
+- **ignored_test_disclosed** [DRAFT] — Output explicitly reports the count of ignored tests so the user knows the coverage scope
+- **failure_detail_present** [DRAFT] — Failing tests include the specific panic message or assertion failure, not just the test name
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -51,6 +59,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "rust-skill-rust-test",
+  "metrics": [
+    {
+      "essence": "Output lists each test name and pass/fail status from parsed JSON, not just aggregate counts",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "individual_test_outcomes"
+    },
+    {
+      "essence": "Output explicitly reports the count of ignored tests so the user knows the coverage scope",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "ignored_test_disclosed"
+    },
+    {
+      "essence": "Failing tests include the specific panic message or assertion failure, not just the test name",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "failure_detail_present"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -112,7 +140,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "rust-test"
@@ -138,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the tests",
+    "input": "run the tests \u2014 did I break anything with that refactor?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
