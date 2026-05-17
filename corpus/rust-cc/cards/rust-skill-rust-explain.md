@@ -4,12 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Translates cryptic Rust compiler errors into plain-language explanations anchored to the specific code, not generic textbook descriptions. success: Explanation names the specific variable (`data`), the specific scope boundary causing the issue, explains why the borrow outlives the owner in this particular code, and proposes a concrete fix — not a generic E0597 tutorial. realistic-failure: For higher-ranked trait bound (HRTB) lifetime errors with `for<'a>` syntax interacting with async traits, the explanation may be technically correct but too abstract to be actionable for the user.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Translate compiler error messages into clear, contextual explanations with actionable fix suggestions. success: Explanation correctly identifies which specific line holds the immutable borrow, why NLL hasn't ended it, and offers at least one concrete code fix expressed as compilable code — not just a restatement of the error message. realistic-failure: Error involves a lifetime 'a appearing in a trait bound on a generic parameter — explanation may correctly label the error but fail to give a concrete fix without seeing the full trait definition context.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **code_specific_reference** [DRAFT] — Explanation references actual variable and function names from the submitted code, not generic placeholders
-- **concrete_fix_proposed** [DRAFT] — At least one compilable code change is proposed alongside the explanation, not just a conceptual description
+- **root_cause_accuracy** [DRAFT] — Explanation identifies the line/variable holding the conflicting borrow, not just the error site
+- **fix_concreteness** [DRAFT] — At least one fix is expressed as compilable code, not just a prose description
+- **avoids_restatement** [DRAFT] — Explanation adds context beyond what the compiler error message already says
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -60,16 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-explain",
   "metrics": [
     {
-      "essence": "Explanation references actual variable and function names from the submitted code, not generic placeholders",
+      "essence": "Explanation identifies the line/variable holding the conflicting borrow, not just the error site",
       "human_verified": false,
       "kind": "judge",
-      "name": "code_specific_reference"
+      "name": "root_cause_accuracy"
     },
     {
-      "essence": "At least one compilable code change is proposed alongside the explanation, not just a conceptual description",
+      "essence": "At least one fix is expressed as compilable code, not just a prose description",
       "human_verified": false,
       "kind": "judge",
-      "name": "concrete_fix_proposed"
+      "name": "fix_concreteness"
+    },
+    {
+      "essence": "Explanation adds context beyond what the compiler error message already says",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "avoids_restatement"
     }
   ],
   "mocks": [
@@ -159,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I don't understand this lifetime error \u2014 `data` does not live long enough (E0597) \u2014 what is actually wrong here?",
+    "input": "I don't understand this borrow checker error \u2014 it says 'cannot borrow `data` as mutable because it is also borrowed as immutable' but I thought the immutable borrow was already done",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

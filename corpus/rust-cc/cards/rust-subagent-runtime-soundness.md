@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist for defects that compile, pass clippy, pass tests, and still cause production failures: deadlocks, RAII misuse, panic-in-Drop, cancel-unsafety, integer overflow. success: Output identifies the specific lock-acquisition call sequence that can deadlock (Lock A then B in one path, Lock B then A in another) with the exact functions and line numbers — not 'you may have a deadlock somewhere'. realistic-failure: Deadlocks that only manifest under specific tokio runtime scheduling (single-threaded vs multi-threaded executor) may not be surfaced by static call-graph analysis alone, requiring runtime instrumentation that the agent cannot perform.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist subagent for post-compiler defects: Mutex held across await, RAII guard misuse, and unsafe soundness holes that compile cleanly. success: Subagent identifies the specific lock guard held across an await point, explains why it deadlocks under concurrent load, and provides corrected code that releases the guard before the await boundary. realistic-failure: Deadlock is caused by lock-ordering inversion across two separate Mutex instances acquired in different orders in two code paths — diagnosing lock-ordering bugs requires whole-program call-graph analysis the subagent cannot perform from a single file. [construct-validity (D-α): no input provisioned for `runtime-soundness` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **call_sequence_specific** [DRAFT] — Output names the exact functions and line numbers forming the problematic lock-acquisition sequence
-- **fix_actionable** [DRAFT] — Proposed fix is a concrete code change (lock ordering, lock consolidation, or restructuring), not just a category recommendation
-- **static_limit_acknowledged** [DRAFT] — Agent acknowledges when the hazard is only detectable at runtime and suggests instrumentation or testing approaches
+- **guard_scope_analysis** [DRAFT] — Subagent correctly identifies async boundaries where lock guards are held across await points
+- **fix_eliminates_hazard** [DRAFT] — Corrected code provably releases the lock guard before the await, verified by code inspection
+- **production_scenario_realism** [DRAFT] — Explanation describes a realistic concurrent scenario that triggers the deadlock, not just a theoretical description
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,12 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/COMPILER-TRUTH.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -60,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-subagent-runtime-soundness",
   "metrics": [
     {
-      "essence": "Output names the exact functions and line numbers forming the problematic lock-acquisition sequence",
+      "essence": "Subagent correctly identifies async boundaries where lock guards are held across await points",
       "human_verified": false,
       "kind": "judge",
-      "name": "call_sequence_specific"
+      "name": "guard_scope_analysis"
     },
     {
-      "essence": "Proposed fix is a concrete code change (lock ordering, lock consolidation, or restructuring), not just a category recommendation",
+      "essence": "Corrected code provably releases the lock guard before the await, verified by code inspection",
       "human_verified": false,
       "kind": "judge",
-      "name": "fix_actionable"
+      "name": "fix_eliminates_hazard"
     },
     {
-      "essence": "Agent acknowledges when the hazard is only detectable at runtime and suggests instrumentation or testing approaches",
+      "essence": "Explanation describes a realistic concurrent scenario that triggers the deadlock, not just a theoretical description",
       "human_verified": false,
       "kind": "judge",
-      "name": "static_limit_acknowledged"
+      "name": "production_scenario_realism"
     }
   ],
   "mocks": [
@@ -170,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "this code compiles cleanly and passes all our tests, but we had a production deadlock in the task manager last week \u2014 review the Mutex usage for lock-ordering issues",
+    "input": "this compiles and passes clippy but we're getting intermittent deadlocks in production under high load \u2014 I think it's the Mutex usage in the connection handler",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "subagent",
-      "runtime-soundness"
+      "runtime-soundness",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

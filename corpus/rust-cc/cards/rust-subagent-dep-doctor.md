@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Resolves dependency version conflicts that manifest as cross-version trait-mismatch compile errors. success: Output identifies the two dependency chains responsible for each serde version and provides a concrete Cargo.toml change that, when applied, causes cargo tree to show a single serde version and cargo check to exit 0. realistic-failure: When the two conflicting crates require mutually exclusive version ranges (one needs serde <1.0, another needs serde >=1.0), dep-doctor may propose a unification that is mathematically unsatisfiable, leading to a cargo error on apply.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist subagent for resolving Cargo dependency version conflicts that produce trait-mismatch compile errors. success: Subagent shows the exact conflict path from `cargo tree -d`, prescribes the correct version pin or [patch] section to unify versions, and `cargo check` passes after the fix with a single tokio-util version in the tree. realistic-failure: Conflict involves a crate that has released a yanked version and the only resolution path requires forking a transitive dependency — dep-doctor can diagnose but cannot automate the fork. [construct-validity (D-α): no input provisioned for `dep-doctor` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **chain_attribution_correct** [DRAFT] — Output correctly attributes each conflicting version to its introducing dependency chain, not just listing the conflict
-- **cargo_tree_unified** [DRAFT] — After applying the proposed fix, cargo tree shows a single version of the conflicting crate
-- **unsatisfiable_conflict_flagged** [DRAFT] — When no valid unification exists, the agent reports impossibility rather than proposing a fix that will fail
+- **conflict_path_identified** [DRAFT] — Subagent shows the exact cargo tree path for both conflicting versions before prescribing a fix
+- **post_fix_version_unity** [DRAFT] — After the prescribed fix, cargo tree shows a single version of the previously conflicting crate
+- **patch_toml_correctness** [DRAFT] — Any [patch] or version-pin entries added use correct TOML syntax and valid SemVer constraints
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,16 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/COMPILER-TRUTH.md"
-      },
-      {
-        "op": "file_present",
-        "path": "command/Cargo.toml"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -64,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-subagent-dep-doctor",
   "metrics": [
     {
-      "essence": "Output correctly attributes each conflicting version to its introducing dependency chain, not just listing the conflict",
+      "essence": "Subagent shows the exact cargo tree path for both conflicting versions before prescribing a fix",
       "human_verified": false,
       "kind": "judge",
-      "name": "chain_attribution_correct"
+      "name": "conflict_path_identified"
     },
     {
-      "essence": "After applying the proposed fix, cargo tree shows a single version of the conflicting crate",
+      "essence": "After the prescribed fix, cargo tree shows a single version of the previously conflicting crate",
       "human_verified": false,
       "kind": "judge",
-      "name": "cargo_tree_unified"
+      "name": "post_fix_version_unity"
     },
     {
-      "essence": "When no valid unification exists, the agent reports impossibility rather than proposing a fix that will fail",
+      "essence": "Any [patch] or version-pin entries added use correct TOML syntax and valid SemVer constraints",
       "human_verified": false,
       "kind": "judge",
-      "name": "unsatisfiable_conflict_flagged"
+      "name": "patch_toml_correctness"
     }
   ],
   "mocks": [
@@ -174,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I'm getting 'expected trait object `dyn Serialize` (from serde 0.1.193), found `dyn Serialize` (from serde 0.1.197)' \u2014 cargo tree shows two serde versions. Fix this.",
+    "input": "cargo tree shows I have two versions of tokio-util \u2014 0.6 from tower-http and 0.7 from my direct dep \u2014 and I'm getting 'expected trait TryStream from tokio-util 0.7, found tokio-util 0.6' errors",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "subagent",
-      "dep-doctor"
+      "dep-doctor",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

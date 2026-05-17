@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Drives a compiler-truth fix loop: runs cargo check, parses JSON diagnostics, edits source, and iterates until the compiler exits 0. success: After the skill completes, an independent `cargo check` invocation exits 0 — proven by actual compiler output, not by the skill's own assertion. realistic-failure: When borrow checker errors require a fundamental architectural redesign (e.g., a self-referential struct), the fix loop may apply increasingly unsafe or complex band-aids rather than stopping and requesting human guidance.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Iteratively apply compiler-driven fixes until cargo check exits 0, using JSON diagnostic output as the feedback loop. success: After fixes: `cargo check` exits 0, all originally-failing errors are resolved, and a log of each edit paired with its motivating compiler error demonstrates the feedback loop ran. realistic-failure: Fixing borrow errors reveals a deeper architectural issue requiring either Arc<Mutex<>> or a complete ownership redesign — the fix loop chases errors without converging within the iteration budget. [construct-validity (D-α): no input provisioned for `rust-fix` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **compiler_exit_zero** [DRAFT] — Cargo check exits 0 after the fix, verified by an independent compiler invocation
-- **iteration_bound** [DRAFT] — Fix loop converges in ≤3 compiler iterations without requiring human intervention
-- **no_unsafe_introduced** [DRAFT] — Fix does not introduce unsafe blocks unless the original code already used unsafe
+- **convergence_to_green** [DRAFT] — cargo check exits 0 after fixes without introducing new errors
+- **fix_traceability** [DRAFT] — Each code edit is accompanied by the specific compiler error it resolves
+- **no_design_erasure** [DRAFT] — Fixes preserve the original algorithmic intent rather than suppressing errors with blanket Arc<Mutex<>>
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,16 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/COMPILER-TRUTH.md"
-      },
-      {
-        "op": "file_present",
-        "path": "/procedure.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -64,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-skill-rust-fix",
   "metrics": [
     {
-      "essence": "Cargo check exits 0 after the fix, verified by an independent compiler invocation",
+      "essence": "cargo check exits 0 after fixes without introducing new errors",
       "human_verified": false,
       "kind": "judge",
-      "name": "compiler_exit_zero"
+      "name": "convergence_to_green"
     },
     {
-      "essence": "Fix loop converges in \u22643 compiler iterations without requiring human intervention",
+      "essence": "Each code edit is accompanied by the specific compiler error it resolves",
       "human_verified": false,
       "kind": "judge",
-      "name": "iteration_bound"
+      "name": "fix_traceability"
     },
     {
-      "essence": "Fix does not introduce unsafe blocks unless the original code already used unsafe",
+      "essence": "Fixes preserve the original algorithmic intent rather than suppressing errors with blanket Arc<Mutex<>>",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_unsafe_introduced"
+      "name": "no_design_erasure"
     }
   ],
   "mocks": [
@@ -174,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "fix the build \u2014 cargo check is failing with three borrow checker errors",
+    "input": "cargo check is failing with E0502 and E0505 in my buffer pool implementation \u2014 fix them",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "skill",
-      "rust-fix"
+      "rust-fix",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

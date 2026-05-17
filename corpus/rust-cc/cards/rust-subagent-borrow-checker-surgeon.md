@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist agent for the borrow-conflict, lifetime, move, and trait-bound error families that generalist LLMs handle worst empirically. success: Produces a compiling solution that is architecturally sound (e.g., restructuring ownership, using Arc/Rc, or Pin appropriately) verified by cargo check exit 0, without introducing gratuitous unsafe blocks. realistic-failure: For lifetime variance issues involving contravariant lifetimes in function pointer types, the specialist may emit variance annotations that compile in isolation but are unsound under substitution.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Specialist subagent for resolving borrow conflicts, lifetime errors, move semantics, and trait bound failures that generalist agents handle empirically worst. success: Subagent resolves E0502/E0597 with concrete lifetime annotations or a minimal redesign that compiles cleanly — without falling back to Arc<Mutex<>> unless architecturally justified — and explains why the original code violated borrow rules. realistic-failure: Arena requires a self-referential struct holding a reference to its own buffer field, necessitating Pin<Box<Self>> or the ouroboros crate — even the specialist is likely to recommend a redesign rather than correctly implement the Pin solution. [construct-validity (D-α): no input provisioned for `borrow-checker-surgeon` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **compiler_verified_fix** [DRAFT] — Proposed fix is confirmed by actual cargo check exit 0, not by the agent's assertion that it should work
-- **no_gratuitous_unsafe** [DRAFT] — Fix avoids unsafe blocks unless the problem genuinely requires them, and any unsafe usage is explicitly justified
-- **architectural_soundness** [DRAFT] — Fix does not paper over the lifetime issue with excessive cloning or a semantics-changing workaround
+- **resolves_without_arc_cop_out** [DRAFT] — Fix compiles without introducing Arc<Mutex<>> unless explicitly appropriate for the design
+- **lifetime_annotation_correctness** [DRAFT] — Any lifetime annotations added are minimal and verified correct by cargo check
+- **explains_violation** [DRAFT] — Subagent explains why the original code violated borrow rules, not just what lines changed
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,12 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/COMPILER-TRUTH.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -60,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-subagent-borrow-checker-surgeon",
   "metrics": [
     {
-      "essence": "Proposed fix is confirmed by actual cargo check exit 0, not by the agent's assertion that it should work",
+      "essence": "Fix compiles without introducing Arc<Mutex<>> unless explicitly appropriate for the design",
       "human_verified": false,
       "kind": "judge",
-      "name": "compiler_verified_fix"
+      "name": "resolves_without_arc_cop_out"
     },
     {
-      "essence": "Fix avoids unsafe blocks unless the problem genuinely requires them, and any unsafe usage is explicitly justified",
+      "essence": "Any lifetime annotations added are minimal and verified correct by cargo check",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_gratuitous_unsafe"
+      "name": "lifetime_annotation_correctness"
     },
     {
-      "essence": "Fix does not paper over the lifetime issue with excessive cloning or a semantics-changing workaround",
+      "essence": "Subagent explains why the original code violated borrow rules, not just what lines changed",
       "human_verified": false,
       "kind": "judge",
-      "name": "architectural_soundness"
+      "name": "explains_violation"
     }
   ],
   "mocks": [
@@ -170,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I have a struct that holds a reference to its own Vec and I'm getting E0515 \u2014 the borrow doesn't live long enough. I need this to work without cloning the whole Vec on every access. Fix it.",
+    "input": "fix this \u2014 cargo check gives E0502 and E0597 in my arena allocator, the borrow checker hates the way I'm returning references into the arena's internal buffer",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "subagent",
-      "borrow-checker-surgeon"
+      "borrow-checker-surgeon",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Independent reviewer that audits diffs for non-compiler-caught issues: non-idiomatic patterns, API footguns, hidden panics, and unsafe correctness. success: Review finds at least one `.unwrap()` in a production code path or one non-idiomatic pattern (e.g., returning Vec where impl Iterator is preferable) with file path, line number, and a concrete suggested fix — not generic Rust advice. realistic-failure: Correct but uncommon patterns (e.g., properly implemented Pin<Box<dyn Future>> with explicit lifetime management) may be flagged as suspicious due to surface-level unfamiliarity, producing a false-positive that erodes reviewer trust.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Independent reviewer subagent that audits diffs for idioms and production hazards the compiler does not catch. success: Review catches at least one non-obvious production hazard with a specific line reference: e.g., JoinHandle dropped without abort causing a task leak, unwrap() in a spawned task causing a silent panic, or a non-cancel-safe future at a select! boundary. realistic-failure: Diff contains an unsafe block with a subtle aliasing violation derived via pointer arithmetic — reviewer may flag the block for attention but cannot reliably determine whether the specific pointer math is sound. [construct-validity (D-α): no input provisioned for `rust-reviewer` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **compiler_blind_spot_finding** [DRAFT] — At least one finding is something cargo check and clippy would not report on that code
-- **finding_location_precise** [DRAFT] — Each finding includes a file path and line reference within the submitted diff
-- **sound_pattern_not_flagged** [DRAFT] — Correct but non-standard idiomatic patterns are not false-positived as hazards
+- **compiler_blind_spot_coverage** [DRAFT] — Review identifies at least one hazard that cargo check and clippy would not flag
+- **async_hazard_detection** [DRAFT] — Review explicitly addresses task lifecycle (JoinHandle, abort, cancel safety) for async code in the diff
+- **finding_actionability** [DRAFT] — Each finding includes a specific line reference and a concrete suggested fix, not just a general warning category
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,12 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/COMPILER-TRUTH.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -60,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-subagent-rust-reviewer",
   "metrics": [
     {
-      "essence": "At least one finding is something cargo check and clippy would not report on that code",
+      "essence": "Review identifies at least one hazard that cargo check and clippy would not flag",
       "human_verified": false,
       "kind": "judge",
-      "name": "compiler_blind_spot_finding"
+      "name": "compiler_blind_spot_coverage"
     },
     {
-      "essence": "Each finding includes a file path and line reference within the submitted diff",
+      "essence": "Review explicitly addresses task lifecycle (JoinHandle, abort, cancel safety) for async code in the diff",
       "human_verified": false,
       "kind": "judge",
-      "name": "finding_location_precise"
+      "name": "async_hazard_detection"
     },
     {
-      "essence": "Correct but non-standard idiomatic patterns are not false-positived as hazards",
+      "essence": "Each finding includes a specific line reference and a concrete suggested fix, not just a general warning category",
       "human_verified": false,
       "kind": "judge",
-      "name": "sound_pattern_not_flagged"
+      "name": "finding_actionability"
     }
   ],
   "mocks": [
@@ -170,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "independently review this diff for things the compiler won't catch \u2014 idiomatic patterns, API design, hidden panics, anything production-risky",
+    "input": "do an independent review of this diff \u2014 I want a second opinion on whether this async task manager is production-ready Rust",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "subagent",
-      "rust-reviewer"
+      "rust-reviewer",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

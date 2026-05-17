@@ -4,13 +4,12 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Runs the plugin's own structured evaluation suite and returns quantitative convergence metrics for the compiler-truth fix loop. success: Output contains a numeric convergence score (e.g., percentage of seeded errors resolved per iteration), a per-category breakdown (borrow checker, lifetimes, trait bounds), and a total pass/fail count across eval cases. realistic-failure: On a project with non-deterministic test failures (e.g., data races or time-dependent tests), the convergence score varies between runs, making the metric unreliable as a quality signal.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Benchmark the compiler-truth feedback loop by measuring iterations-to-green and error-reduction convergence rate on known fixtures. success: Eval produces a numeric convergence report: error count per iteration, total iterations to green (or max-iter reached), and a pass/fail verdict — all derived from actual compiler runs, not estimated. realistic-failure: Eval benchmark fixtures aren't present in the repo — the skill must detect missing fixtures and report clearly rather than fabricating convergence numbers.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **convergence_score_present** [DRAFT] — Output contains a quantitative convergence score, not just a prose summary
-- **category_breakdown** [DRAFT] — Eval results are broken down by error family (borrow, lifetime, trait bounds) rather than aggregated only
-- **reproducibility** [DRAFT] — Running eval twice on an unchanged codebase produces the same numeric score
+- **convergence_measured** [DRAFT] — Report includes per-iteration error counts showing monotonic reduction or a documented plateau
+- **fixture_validation** [DRAFT] — Eval detects and reports missing benchmark fixtures rather than fabricating results
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +60,16 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-eval",
   "metrics": [
     {
-      "essence": "Output contains a quantitative convergence score, not just a prose summary",
+      "essence": "Report includes per-iteration error counts showing monotonic reduction or a documented plateau",
       "human_verified": false,
       "kind": "judge",
-      "name": "convergence_score_present"
+      "name": "convergence_measured"
     },
     {
-      "essence": "Eval results are broken down by error family (borrow, lifetime, trait bounds) rather than aggregated only",
+      "essence": "Eval detects and reports missing benchmark fixtures rather than fabricating results",
       "human_verified": false,
       "kind": "judge",
-      "name": "category_breakdown"
-    },
-    {
-      "essence": "Running eval twice on an unchanged codebase produces the same numeric score",
-      "human_verified": false,
-      "kind": "judge",
-      "name": "reproducibility"
+      "name": "fixture_validation"
     }
   ],
   "mocks": [
@@ -166,7 +159,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the rust evals and show me the convergence score for the fix loop",
+    "input": "run the rust evals \u2014 I want to know if the fix loop actually converges or just chases errors",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

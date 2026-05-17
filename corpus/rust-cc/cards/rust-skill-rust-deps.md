@@ -4,12 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Manages Cargo dependencies — adding crates, upgrading versions, and diagnosing/resolving duplicate or incompatible version conflicts. success: Output identifies the specific transitive dependency chain responsible for each tokio version, proposes a concrete Cargo.toml edit or [patch.crates-io] stanza, and the resulting cargo tree shows a single tokio version. realistic-failure: When both versions are required by crates with genuinely incompatible version constraints, the skill may suggest a version pin that satisfies neither upstream crate and breaks the build.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Add, upgrade, or resolve Cargo dependencies with correct version specs and feature flags. success: Cargo.toml gains `tokio = { version = "1", features = ["full"] }` (or a precise feature list), `cargo check` passes after the change, and no duplicate tokio versions appear in `cargo tree`. realistic-failure: Adding a crate that introduces a transitive dependency conflict with an already-pinned version — deps skill alone cannot resolve this without spawning dep-doctor.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **chain_attribution** [DRAFT] — Output names the specific dependency chain (not just the crate) responsible for each conflicting version
-- **resolution_verifiable** [DRAFT] — Proposed Cargo.toml change, when applied, produces a unified cargo tree with no duplicate versions
+- **toml_correctness** [DRAFT] — Generated Cargo.toml addition uses correct TOML syntax with precise version constraint and features list
+- **post_add_green** [DRAFT] — cargo check exits 0 immediately after the dependency is added without manual intervention
+- **no_version_duplication** [DRAFT] — cargo tree shows no duplicate major versions of the newly added crate
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -51,16 +52,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-deps",
   "metrics": [
     {
-      "essence": "Output names the specific dependency chain (not just the crate) responsible for each conflicting version",
+      "essence": "Generated Cargo.toml addition uses correct TOML syntax with precise version constraint and features list",
       "human_verified": false,
       "kind": "judge",
-      "name": "chain_attribution"
+      "name": "toml_correctness"
     },
     {
-      "essence": "Proposed Cargo.toml change, when applied, produces a unified cargo tree with no duplicate versions",
+      "essence": "cargo check exits 0 immediately after the dependency is added without manual intervention",
       "human_verified": false,
       "kind": "judge",
-      "name": "resolution_verifiable"
+      "name": "post_add_green"
+    },
+    {
+      "essence": "cargo tree shows no duplicate major versions of the newly added crate",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "no_version_duplication"
     }
   ],
   "mocks": [
@@ -150,7 +157,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "why does cargo tree show two versions of tokio and how do I fix it?",
+    "input": "add the tokio crate with the full feature set so I can use the async runtime, TCP listeners, and timers",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

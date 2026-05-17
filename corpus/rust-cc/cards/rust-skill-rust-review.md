@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Audits code or diffs for production hazards the compiler does not catch: cancel-unsafety, lock misuse, hidden panics, and non-idiomatic patterns. success: Review output identifies at least one specific cancel-safety concern (e.g., state mutation before an .await point) with the exact file and line number — not a generic warning that async code can be cancel-unsafe. realistic-failure: Code using tokio::select! correctly in an unusual but sound pattern may be false-positived as cancel-unsafe because the reviewer pattern-matches on surface syntax rather than data-flow.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Audit a Rust diff for idioms, production hazards, and runtime risks the compiler does not catch. success: Review cites at least one specific production hazard with file+line: e.g., a .unwrap() in an error path, a Mutex lock guard held across an await point, or a non-cancel-safe operation at a select! boundary. realistic-failure: Diff contains an integer overflow in a buffer-length calculation that only triggers in release mode (debug_assertions disabled) — reviewer may not flag this as a production hazard.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **hazard_location_specific** [DRAFT] — Each hazard finding includes file path and line number, not just a category name
-- **compiler_blind_spot_coverage** [DRAFT] — At least one finding is something cargo check and clippy would not report
-- **false_positive_discipline** [DRAFT] — Correct cancel-safe patterns are not flagged as hazards
+- **hazard_specificity** [DRAFT] — Each flagged hazard includes file, line, and a concrete description of the failure mode
+- **cancel_safety_coverage** [DRAFT] — Review explicitly addresses cancel safety for every public async fn in the diff
+- **compiler_blind_spots** [DRAFT] — Review flags at least one issue that `cargo check` and `cargo clippy` would not catch
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -52,22 +52,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-review",
   "metrics": [
     {
-      "essence": "Each hazard finding includes file path and line number, not just a category name",
+      "essence": "Each flagged hazard includes file, line, and a concrete description of the failure mode",
       "human_verified": false,
       "kind": "judge",
-      "name": "hazard_location_specific"
+      "name": "hazard_specificity"
     },
     {
-      "essence": "At least one finding is something cargo check and clippy would not report",
+      "essence": "Review explicitly addresses cancel safety for every public async fn in the diff",
       "human_verified": false,
       "kind": "judge",
-      "name": "compiler_blind_spot_coverage"
+      "name": "cancel_safety_coverage"
     },
     {
-      "essence": "Correct cancel-safe patterns are not flagged as hazards",
+      "essence": "Review flags at least one issue that `cargo check` and `cargo clippy` would not catch",
       "human_verified": false,
       "kind": "judge",
-      "name": "false_positive_discipline"
+      "name": "compiler_blind_spots"
     }
   ],
   "mocks": [
@@ -157,7 +157,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "review my async task manager changes \u2014 check for cancel-safety issues and any production hazards",
+    "input": "review my connection pool changes \u2014 check for production hazards and anything that isn't cancel-safe",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

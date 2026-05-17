@@ -4,12 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Installs and verifies the required toolchain components (clippy, nextest, rust-analyzer) and configures the rust-cc plugin gate for the project. success: After setup completes, /rust:rust-check runs without a 'tooling not configured' error; setup output lists each required tool with an explicit installed/verified status, not just the install commands. realistic-failure: On a system with a corporate proxy or restricted registry access, rustup component installs may fail silently and the setup may report success without verifying the tools are actually functional.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Install required tooling (clippy, nextest, cargo-audit) and write rust-cc hook configuration into the project. success: .claude/settings.json contains rust-cc hook configuration; `rustup component list --installed` shows clippy; `cargo nextest --version` exits 0; setup emits a per-tool pass/fail checklist. realistic-failure: Project has an existing .cargo/config.toml with target directory overrides that conflict with nextest's defaults — setup should detect and surface the conflict rather than silently breaking the test runner. [construct-validity (D-α): no input provisioned for `rust-setup` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **install_verified** [DRAFT] — Each required tool is verified present and executable after install, not just reported as installed
-- **gate_enabled_confirmed** [DRAFT] — rust-cc gate is confirmed enabled in project settings and /rust:rust-check runs without configuration errors after setup
+- **toolchain_installation** [DRAFT] — All required tools (clippy, nextest, cargo-audit) are verified installed or installed during setup
+- **hook_configuration** [DRAFT] — .claude/settings.json is updated with correct rust-cc hooks and the gate flag is set as requested
+- **conflict_detection** [DRAFT] — Existing cargo/nextest configuration conflicts are detected and reported before writing new config
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -22,16 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": ".cargo/config.toml"
-      },
-      {
-        "op": "file_present",
-        "path": "/procedure.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -63,21 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-skill-rust-setup",
   "metrics": [
     {
-      "essence": "Each required tool is verified present and executable after install, not just reported as installed",
+      "essence": "All required tools (clippy, nextest, cargo-audit) are verified installed or installed during setup",
       "human_verified": false,
       "kind": "judge",
-      "name": "install_verified"
+      "name": "toolchain_installation"
     },
     {
-      "essence": "rust-cc gate is confirmed enabled in project settings and /rust:rust-check runs without configuration errors after setup",
+      "essence": ".claude/settings.json is updated with correct rust-cc hooks and the gate flag is set as requested",
       "human_verified": false,
       "kind": "judge",
-      "name": "gate_enabled_confirmed"
+      "name": "hook_configuration"
+    },
+    {
+      "essence": "Existing cargo/nextest configuration conflicts are detected and reported before writing new config",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "conflict_detection"
     }
   ],
   "mocks": [
@@ -167,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "set up rust-cc for this project \u2014 first time setup, nothing is configured yet",
+    "input": "first time setup \u2014 configure this project to use rust-cc with the compiler gate enabled",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "skill",
-      "rust-setup"
+      "rust-setup",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

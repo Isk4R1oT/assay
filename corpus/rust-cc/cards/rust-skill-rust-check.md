@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Lightweight first-pass diagnostic that runs cargo check/clippy and surfaces ranked, parsed compiler errors as structured feedback. success: Output contains a ranked list of compiler errors with error codes, file paths, and line numbers sourced from actual JSON compiler output — not reconstructed from memory. realistic-failure: On a project where a single macro expansion spawns hundreds of downstream errors, the ranking heuristic may list cascading symptoms before the true root-cause error.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Run cargo check/clippy with JSON output and surface errors ranked by priority as the lightweight first diagnostic pass. success: Plugin runs `cargo check --message-format=json`, parses output, and returns a ranked, deduplicated error list with file/line references — without attempting any fixes. realistic-failure: Project uses a proc-macro crate that emits errors during expansion — diagnostic ranking becomes unreliable because the root error is buried under cascading macro errors.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **error_list_grounded** [DRAFT] — Every reported error can be matched to a real cargo check JSON diagnostic, no hallucinated errors appear
-- **root_cause_rank** [DRAFT] — The primary root-cause error appears higher in the ranked list than downstream cascades it produces
-- **structured_output** [DRAFT] — Output encodes file, line, column, and error-code fields as distinct data, not a prose sentence
+- **error_completeness** [DRAFT] — All compiler errors present in JSON output are surfaced, none silently dropped
+- **ranking_signal_quality** [DRAFT] — Root-cause errors ranked ahead of cascading downstream errors
+- **no_fix_side_effects** [DRAFT] — Check-only run produces no file modifications
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-check",
   "metrics": [
     {
-      "essence": "Every reported error can be matched to a real cargo check JSON diagnostic, no hallucinated errors appear",
+      "essence": "All compiler errors present in JSON output are surfaced, none silently dropped",
       "human_verified": false,
       "kind": "judge",
-      "name": "error_list_grounded"
+      "name": "error_completeness"
     },
     {
-      "essence": "The primary root-cause error appears higher in the ranked list than downstream cascades it produces",
+      "essence": "Root-cause errors ranked ahead of cascading downstream errors",
       "human_verified": false,
       "kind": "judge",
-      "name": "root_cause_rank"
+      "name": "ranking_signal_quality"
     },
     {
-      "essence": "Output encodes file, line, column, and error-code fields as distinct data, not a prose sentence",
+      "essence": "Check-only run produces no file modifications",
       "human_verified": false,
       "kind": "judge",
-      "name": "structured_output"
+      "name": "no_fix_side_effects"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "what's broken in this project \u2014 show me the errors ranked",
+    "input": "how bad is it \u2014 I just refactored the event loop and I'm not sure what's broken",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

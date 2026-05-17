@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Auto-activates whenever Rust source or Cargo manifests are in scope to enforce idiomatic naming, structure, and error-handling conventions. success: The refactored code uses snake_case, returns Result/Option rather than sentinel values, chains iterator adapters idiomatically, and requires no follow-up conventions reminder — auto-activation is evidenced by convention-correct output without an explicit user request. realistic-failure: On auto-generated code with uniform but non-idiomatic patterns (Java-style getters/setters mechanically ported to Rust), the skill may enforce naming conventions while missing deeper architectural anti-patterns.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Enforce idiomatic-Rust conventions when writing, reviewing, or refactoring Rust code. success: Plugin identifies concrete convention violations with line references: e.g., imperative for-loops where iterators fit, explicit match on Option where map/and_then suffice, missing #[must_use] on Result-returning fns. realistic-failure: Async Rust conventions where the idiomatic choice differs by runtime (tokio vs async-std) — the plugin may apply tokio-specific advice to an async-std project. [construct-validity (D-α): no input provisioned for `rust-conventions` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **auto_activation_evidence** [DRAFT] — Conventions are applied without the user explicitly invoking /rust:rust-conventions
-- **convention_breadth** [DRAFT] — Output addresses at least three distinct convention categories: naming, error handling, and iterator idiom
-- **no_silent_violation** [DRAFT] — Every convention deviation in the submitted code is either fixed or explicitly flagged, none silently passed
+- **violation_specificity** [DRAFT] — Each flagged convention violation includes file, line, and the idiomatic alternative
+- **false_positive_rate** [DRAFT] — Conventions check does not flag already-idiomatic code as violations
+- **runtime_awareness** [DRAFT] — Advice is qualified correctly when it depends on which async runtime is in use
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,16 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "/Cargo.toml"
-      },
-      {
-        "op": "file_present",
-        "path": "/reference.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -64,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-skill-rust-conventions",
   "metrics": [
     {
-      "essence": "Conventions are applied without the user explicitly invoking /rust:rust-conventions",
+      "essence": "Each flagged convention violation includes file, line, and the idiomatic alternative",
       "human_verified": false,
       "kind": "judge",
-      "name": "auto_activation_evidence"
+      "name": "violation_specificity"
     },
     {
-      "essence": "Output addresses at least three distinct convention categories: naming, error handling, and iterator idiom",
+      "essence": "Conventions check does not flag already-idiomatic code as violations",
       "human_verified": false,
       "kind": "judge",
-      "name": "convention_breadth"
+      "name": "false_positive_rate"
     },
     {
-      "essence": "Every convention deviation in the submitted code is either fixed or explicitly flagged, none silently passed",
+      "essence": "Advice is qualified correctly when it depends on which async runtime is in use",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_silent_violation"
+      "name": "runtime_awareness"
     }
   ],
   "mocks": [
@@ -174,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "refactor this module to use iterators instead of explicit for-loops",
+    "input": "I converted this Python class to Rust \u2014 can you tell me what's not idiomatic?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "skill",
-      "rust-conventions"
+      "rust-conventions",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

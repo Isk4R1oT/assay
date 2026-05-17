@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Creates a complete, immediately-compiling Rust project scaffold with the requested structure, dependencies, and wired-up boilerplate. success: `cargo check` exits 0 on the generated project with no edits; Cargo.toml includes clap with the derive feature; main.rs contains actual argument struct definitions and a stdin-reading skeleton, not TODO stubs. realistic-failure: For an AI-app scaffold using rapidly-evolving crates (e.g., rig, candle, or mistralrs), the generated Cargo.toml may pin versions that are yanked or have breaking API changes since training data cutoff.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Scaffold an idiomatic Rust project with correct Cargo.toml, source structure, and baseline dependencies for the requested project type. success: `cargo check` passes on the scaffolded project immediately without any edits; Cargo.toml has correct name/version/edition; src/main.rs exists with a placeholder matching the stated purpose; .gitignore is present. realistic-failure: Scaffolding a Cargo workspace with three crates where one is a proc-macro — workspace Cargo.toml and inter-crate path dependencies require exact structure that LLMs frequently get wrong. [construct-validity (D-α): no input provisioned for `rust-new` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **immediate_cargo_check_pass** [DRAFT] — Generated project passes cargo check with zero edits
-- **requested_deps_wired** [DRAFT] — Requested crates appear in Cargo.toml with correct features and are imported and used in generated code, not just listed
-- **no_todo_stubs_in_requested_scope** [DRAFT] — The explicitly requested functionality (stdin reading, clap args) contains real implementation, not TODO placeholders
+- **immediate_cargo_check** [DRAFT] — Scaffolded project passes `cargo check` without any manual edits
+- **purpose_alignment** [DRAFT] — Generated code structure reflects the stated use case (CLI vs library vs server)
+- **edition_correctness** [DRAFT] — Cargo.toml uses the current stable edition (2021 or later)
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -23,20 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": ".cargo/config.toml"
-      },
-      {
-        "op": "file_present",
-        "path": "/procedure.md"
-      },
-      {
-        "op": "file_present",
-        "path": "/skills/rust-setup/procedure.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -68,27 +56,27 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "rust-skill-rust-new",
   "metrics": [
     {
-      "essence": "Generated project passes cargo check with zero edits",
+      "essence": "Scaffolded project passes `cargo check` without any manual edits",
       "human_verified": false,
       "kind": "judge",
-      "name": "immediate_cargo_check_pass"
+      "name": "immediate_cargo_check"
     },
     {
-      "essence": "Requested crates appear in Cargo.toml with correct features and are imported and used in generated code, not just listed",
+      "essence": "Generated code structure reflects the stated use case (CLI vs library vs server)",
       "human_verified": false,
       "kind": "judge",
-      "name": "requested_deps_wired"
+      "name": "purpose_alignment"
     },
     {
-      "essence": "The explicitly requested functionality (stdin reading, clap args) contains real implementation, not TODO placeholders",
+      "essence": "Cargo.toml uses the current stable edition (2021 or later)",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_todo_stubs_in_requested_scope"
+      "name": "edition_correctness"
     }
   ],
   "mocks": [
@@ -178,18 +166,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "scaffold a new Rust CLI that reads JSONL from stdin and emits a per-field summary \u2014 use clap for argument parsing",
+    "input": "create a new Rust CLI called 'fetcher' that reads URLs from stdin and writes JSON responses to stdout",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "rust",
       "skill",
-      "rust-new"
+      "rust-new",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

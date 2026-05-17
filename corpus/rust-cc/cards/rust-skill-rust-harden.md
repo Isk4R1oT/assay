@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Executes the full pre-PR hardening suite: mutation testing, cargo audit, and production-hazard review beyond what the compiler catches. success: Output report covers cargo audit vulnerability findings, mutation test score (% mutants killed), and at least one production-hazard category (panic paths, lock misuse, cancel-unsafety) — not just a compilation status. realistic-failure: On a large codebase, cargo-mutants may exhaust its default timeout budget and report partial results that are mistaken for a complete run.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Orchestrate the full pre-PR hardening suite: clippy pedantic, mutation testing, security audit, and line coverage. success: Returns a structured report with: clippy pedantic warning count, cargo-audit vulnerability count, mutation score (%), and line coverage (%) — all sourced from actual tool output, not estimated. realistic-failure: cargo-mutants or cargo-llvm-cov is not installed — skill must detect absent tools, report which phases were skipped, and not fabricate scores for unrun checks.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **audit_result_present** [DRAFT] — Report includes cargo audit output with vulnerability count or explicit clean confirmation
-- **mutation_score_present** [DRAFT] — Report includes a numeric mutation test score or explicit count of surviving mutants
-- **hazard_category_covered** [DRAFT] — At least one runtime-hazard category is evaluated and reported, not just static linting
+- **tool_presence_check** [DRAFT] — Skill detects and reports missing hardening tools rather than fabricating scores for skipped phases
+- **report_completeness** [DRAFT] — Report includes a result (pass/skip/fail) for each of the four hardening phases
+- **audit_vuln_accuracy** [DRAFT] — cargo-audit findings match actual tool output without omission or hallucination
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-harden",
   "metrics": [
     {
-      "essence": "Report includes cargo audit output with vulnerability count or explicit clean confirmation",
+      "essence": "Skill detects and reports missing hardening tools rather than fabricating scores for skipped phases",
       "human_verified": false,
       "kind": "judge",
-      "name": "audit_result_present"
+      "name": "tool_presence_check"
     },
     {
-      "essence": "Report includes a numeric mutation test score or explicit count of surviving mutants",
+      "essence": "Report includes a result (pass/skip/fail) for each of the four hardening phases",
       "human_verified": false,
       "kind": "judge",
-      "name": "mutation_score_present"
+      "name": "report_completeness"
     },
     {
-      "essence": "At least one runtime-hazard category is evaluated and reported, not just static linting",
+      "essence": "cargo-audit findings match actual tool output without omission or hallucination",
       "human_verified": false,
       "kind": "judge",
-      "name": "hazard_category_covered"
+      "name": "audit_vuln_accuracy"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the heavy checks before I open this PR \u2014 mutation testing and a security audit of the deps",
+    "input": "run the heavy checks before I open this PR \u2014 mutation testing, cargo-audit, and check coverage",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

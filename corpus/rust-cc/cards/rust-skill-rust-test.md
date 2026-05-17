@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Runs the test suite via cargo nextest (or cargo test) and reports individual test outcomes parsed from JSON output with failing details. success: Output names each failing test with its specific assertion failure or panic message, parsed from nextest's JSON output — not just an exit code or aggregate count. realistic-failure: Tests marked #[ignore] that would catch the regression are silently excluded, and the output reports 'all tests pass' without disclosing that relevant tests were skipped.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Run cargo nextest and surface failing tests with error context sufficient to diagnose each failure. success: Returns nextest JSON output parsed into: total/passed/failed counts, failing test names, and the specific assertion failure or panic that caused each failure — not just aggregate counts. realistic-failure: A flaky test fails on this run but has a history of intermittent failures — the skill may incorrectly attribute the flaky failure to the user's refactor without noting the test's flakiness history.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **individual_test_outcomes** [DRAFT] — Output lists each test name and pass/fail status from parsed JSON, not just aggregate counts
-- **ignored_test_disclosed** [DRAFT] — Output explicitly reports the count of ignored tests so the user knows the coverage scope
-- **failure_detail_present** [DRAFT] — Failing tests include the specific panic message or assertion failure, not just the test name
+- **failure_detail_completeness** [DRAFT] — Each failing test's output includes the specific assertion failure or panic message, not just the test name
+- **nextest_json_parsed** [DRAFT] — Results are derived from nextest JSON output, not scraped from human-readable terminal text
+- **test_count_accuracy** [DRAFT] — Reported pass/fail counts match actual nextest JSON summary exactly
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-test",
   "metrics": [
     {
-      "essence": "Output lists each test name and pass/fail status from parsed JSON, not just aggregate counts",
+      "essence": "Each failing test's output includes the specific assertion failure or panic message, not just the test name",
       "human_verified": false,
       "kind": "judge",
-      "name": "individual_test_outcomes"
+      "name": "failure_detail_completeness"
     },
     {
-      "essence": "Output explicitly reports the count of ignored tests so the user knows the coverage scope",
+      "essence": "Results are derived from nextest JSON output, not scraped from human-readable terminal text",
       "human_verified": false,
       "kind": "judge",
-      "name": "ignored_test_disclosed"
+      "name": "nextest_json_parsed"
     },
     {
-      "essence": "Failing tests include the specific panic message or assertion failure, not just the test name",
+      "essence": "Reported pass/fail counts match actual nextest JSON summary exactly",
       "human_verified": false,
       "kind": "judge",
-      "name": "failure_detail_present"
+      "name": "test_count_accuracy"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the tests \u2014 did I break anything with that refactor?",
+    "input": "run the tests and show me what's failing after my refactor \u2014 I want to know if I broke anything",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
