@@ -193,17 +193,44 @@ def _prepare(
 @solver
 def assay_solver() -> Solver:
     async def solve(state: TaskState, generate: Generate) -> TaskState:
+        from assay import budget
+
         fx = Fixture.model_validate(state.metadata["fixture"])
         adapter = pick_adapter(fx.target.kind)
         work_cwd = _work_root(fx)
+
+        # HARD suite-level pre-check (ARCHITECTURE BudgetExhausted): the
+        # fixture's max_budget_usd is the SDK's hard per-run cap, so if
+        # cumulative + cap would exceed the ceiling we STOP before this
+        # sample and mark it incomplete — never run it, never impute.
+        if not budget.affordable(fx.runtime.max_budget_usd):
+            state.metadata["assay"] = {
+                "trace": None,
+                "error": (f"budget_skipped: cumulative ${budget.cumulative():.2f}"
+                          f" + cap ${fx.runtime.max_budget_usd:.2f} would exceed"
+                          f" ${budget.ceiling():.0f} ceiling — sample NOT run"),
+                "budget_skipped": True,
+                "work_cwd": str(work_cwd),
+            }
+            state.completed = True
+            return state
         try:
             spec = _prepare(adapter, fx, work_cwd, drop_mock_ids=set())
             trace = await _drive(spec, adapter, work_cwd, fx)
+            # record the REAL metered charge into the shared ledger
+            if trace.result is not None and trace.result.total_cost_usd:
+                budget.add_spend(f"sut[{fx.id}]", trace.result.total_cost_usd)
 
             counterfactuals: dict[str, dict[str, object]] = {}
             for op in _needs_counterfactual(fx):
                 rm_file = op.get("remove_file")
                 rm_mock = op.get("remove_mock")
+                # counterfactual is also a metered SDK run — same hard
+                # pre-check. If unaffordable, SKIP it: the T2
+                # blocked_on_missing_fact op then honestly fails "no
+                # counterfactual" (correct, never fabricated).
+                if not budget.affordable(fx.runtime.max_budget_usd):
+                    break
                 cf_cwd = work_cwd.parent / f"cf-{uuid.uuid4().hex[:6]}"
                 shutil.copytree(work_cwd, cf_cwd)
                 if isinstance(rm_file, str):
@@ -213,6 +240,8 @@ def assay_solver() -> Solver:
                 drop = {str(rm_mock)} if isinstance(rm_mock, str) else set()
                 cf_spec = _prepare(adapter, fx, cf_cwd, drop_mock_ids=drop)
                 cf_trace = await _drive(cf_spec, adapter, cf_cwd, fx)
+                if cf_trace.result is not None and cf_trace.result.total_cost_usd:
+                    budget.add_spend(f"cf[{fx.id}]", cf_trace.result.total_cost_usd)
                 key = str(rm_mock or rm_file or "cf")
                 counterfactuals[key] = _trace_to_json(cf_trace)
 

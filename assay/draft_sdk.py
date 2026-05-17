@@ -70,11 +70,20 @@ async def run_generator(
         f"- {c.scoped} ({c.kind}): {c.trigger_phrase[:160]}"
         for c in manifest.components
     )
+    from assay import budget
+
+    _DRAFTER_CAP = 2.0
+    if not budget.affordable(_DRAFTER_CAP):
+        raise RuntimeError(
+            f"budget_skipped: live drafter cap ${_DRAFTER_CAP:.2f} + "
+            f"cumulative ${budget.cumulative():.2f} would exceed "
+            f"${budget.ceiling():.0f} ceiling — drafter NOT run"
+        )
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     opts = ClaudeAgentOptions(
         model=generator_model,
         max_turns=2,
-        max_budget_usd=2.0,
+        max_budget_usd=_DRAFTER_CAP,
         cwd=str(manifest.root),
         permission_mode="bypassPermissions",
         setting_sources=["project"],
@@ -89,16 +98,8 @@ async def run_generator(
                     out.append(b.text)
         elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
             cost = float(msg.total_cost_usd)
-    # Spend ledger (the $15 ceiling invariant — every metered call recorded).
-    _ledger = Path(".e2e/SPEND.tsv")
-    if _ledger.parent.exists():
-        prev = 0.0
-        for ln in _ledger.read_text().splitlines():
-            if ln.startswith("cumulative_usd\t"):
-                prev = float(ln.split("\t")[1])
-        with _ledger.open("a") as fh:
-            fh.write(f"draft_sdk[{generator_model}]\t{cost:.4f}\n")
-            fh.write(f"cumulative_usd\t{prev + cost:.4f}\n")
+    # the ONLY spend recorder — shared cumulative ledger (budget guard).
+    budget.add_spend(f"draft_sdk[{generator_model}]", cost)
     text = "\n".join(out)
     dbg = Path(".e2e/last_generator_raw.txt")
     if dbg.parent.exists():

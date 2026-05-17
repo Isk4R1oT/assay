@@ -149,6 +149,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         rust_cc(corpus=str(corpus), epochs=args.epochs, scored_only=False),
         model="mockllm/model",
         log_dir=args.log_dir,
+        # STRICTLY SEQUENTIAL so the solver's hard suite-budget pre-check is
+        # race-free (no concurrent in-flight SDK spend). Full fidelity —
+        # this serializes, it does NOT reduce epochs/fixtures/judge.
+        max_samples=1,
+        max_subprocesses=1,
+        fail_on_error=False,
     )
     log = logs[0] if isinstance(logs, list) else logs
     sc = build_scorecard(
