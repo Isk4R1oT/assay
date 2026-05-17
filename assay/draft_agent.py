@@ -279,6 +279,10 @@ class CaseDraft:
     rationale: str = ""
     flow_steps: tuple[dict[str, str], ...] = field(default_factory=tuple)
     extra: dict[str, JsonValue] = field(default_factory=dict)
+    # LAYER-2 agent-PROPOSED task-specialized metrics (Step D). The agent
+    # only proposes; each is written kind="judge" ⇒ DRAFT, never auto-
+    # upgraded. StaticAnalyzer proposes none (honest static fallback).
+    proposed_metrics: tuple[dict[str, JsonValue], ...] = field(default_factory=tuple)
 
 
 class PluginAnalyzer(Protocol):
@@ -588,6 +592,12 @@ def apply_proposals(
                          + (f" realistic-failure: {fail}." if fail else ""))
             neg = prop.get("should_solve") is False
             tags = (*d.tags, "negative", "agent-failure-probe") if neg else d.tags
+            raw_metrics = prop.get("metrics")
+            pm = tuple(
+                {"name": str(x.get("name", "")), "essence": str(x.get("essence", ""))}
+                for x in (raw_metrics if isinstance(raw_metrics, list) else [])
+                if isinstance(x, dict) and x.get("name")
+            )[:3]  # LAYER-2 agent-PROPOSED only; cards.py writes kind=judge⇒DRAFT
             out.append(replace(
                 d,
                 trigger_input=str(prop.get("trigger") or d.trigger_input),
@@ -596,6 +606,7 @@ def apply_proposals(
                 rationale=rationale,
                 tags=tags,
                 null_must_fail=False if neg else d.null_must_fail,
+                proposed_metrics=pm,
             ))
         else:
             out.append(d)

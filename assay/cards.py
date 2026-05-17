@@ -54,6 +54,16 @@ def draft_to_machine(d: CaseDraft) -> dict[str, object]:
                      "tags": list(d.tags)},
         "stats": {"repeats": 5, "expect": {"pass_caret_k_min": 0.5,
                                            "max_ci_halfwidth": 0.4}},
+        # LAYER-2 task-specialized metrics — agent PROPOSES, written
+        # kind="judge" ⇒ DRAFT (never agent-defined-as-CREDIBLE). A human
+        # editing this card may set kind="deterministic"/human_verified=true
+        # to make a metric CREDIBLE-eligible (that IS the verification path).
+        "metrics": [
+            {"name": str(pm.get("name", "")),
+             "essence": str(pm.get("essence", "")),
+             "kind": "judge", "human_verified": False}
+            for pm in d.proposed_metrics if pm.get("name")
+        ],
     }
     if d.target_kind == "plugin_flow":
         m["flow"] = {"steps": list(d.flow_steps)}
@@ -66,15 +76,34 @@ def draft_to_machine(d: CaseDraft) -> dict[str, object]:
 
 def render_card(d: CaseDraft) -> str:
     machine = json.dumps(draft_to_machine(d), indent=2, sort_keys=True)
-    scored = Fixture.model_validate(draft_to_machine(d)).scored
+    machine_obj = draft_to_machine(d)
+    scored = Fixture.model_validate(machine_obj).scored
     tier = ("CREDIBLE (deterministic oracle, 0 review)" if scored
             else "DRAFT (subjective/agent-proposed — until stratified review)")
+    mx = machine_obj.get("metrics") or []
+
+    def _mtier(x: dict) -> str:
+        return "CREDIBLE" if (x.get("kind") == "deterministic"
+                              or x.get("human_verified")) else "DRAFT"
+
+    metrics_md = (
+        "\n".join(f"- **{x['name']}** [{_mtier(x)}] — {x['essence']}"
+                  for x in mx)
+        if mx else
+        "_none proposed (static fallback proposes no metrics; the "
+        "agent-primary designer does)._"
+    )
     return (
         f"# {d.id}\n\n"
         f"**Component:** `{d.target_ref}` ({d.target_kind})  ·  "
         f"**drafted by:** {d.generator_model}  ·  **trust if shipped:** {tier}\n\n"
         f"## Why these checks (objectivity classification)\n\n"
         f"{d.rationale or 'Auto-drafted from plugin analysis.'}\n\n"
+        f"## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)\n\n"
+        f"{metrics_md}\n\n"
+        f"_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ "
+        f"DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human "
+        f"edits the json block (kind:deterministic / human_verified:true)._\n\n"
         f"_Edit this prose and the plain fields below freely; `assay review` "
         f"reads this file; the JSONL is DERIVED from the json block. The "
         f"scored oracle is deterministic / the plugin's own checker — never "

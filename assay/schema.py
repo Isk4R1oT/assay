@@ -126,6 +126,18 @@ class Validity(_Strict):
     tags: list[str] = []
 
 
+class Metric(_Strict):
+    """LAYER-2 task-specialized metric (Step D). The agent only PROPOSES it
+    (`kind="judge"` ⇒ DRAFT). It becomes CREDIBLE-eligible ONLY if it is
+    deterministic OR a human verified it (editing the card) — NEVER by the
+    agent's say-so (the validity moat; see `metrics.metric_tier`)."""
+
+    name: str
+    essence: str
+    kind: Literal["deterministic", "judge"] = "judge"
+    human_verified: bool = False
+
+
 class StatsExpect(_Strict):
     pass_caret_k_min: float = 0.0
     max_ci_halfwidth: float = 1.0
@@ -151,6 +163,7 @@ class Fixture(_Strict):
     assertions: Assertions
     validity: Validity = Validity()
     stats: StatsSpec = StatsSpec()
+    metrics: list[Metric] = []  # LAYER-2 agent-PROPOSED, tiered (Step D)
 
     @model_validator(mode="after")
     def _trigger_xor_flow(self) -> Fixture:

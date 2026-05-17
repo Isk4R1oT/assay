@@ -39,11 +39,16 @@ _PROMPT = (
     "a deliberate near-miss / out-of-scope probe\n"
     "  - failure_probe: one line — a realistic scenario where this plugin is "
     "likely to fail (empty string if not applicable)\n"
+    "  - metrics: 0-3 TASK-SPECIALIZED metrics drawn from THIS component's "
+    "essence (each {name, essence}). You only PROPOSE them; deterministic "
+    "code tiers each one (an agent-proposed metric is DRAFT, never CREDIBLE "
+    "by your say-so).\n"
     "You DESIGN the case shape only. You do NOT decide scoring tiers, "
     "oracles, or pass/fail — deterministic code does that. Return STRICT "
     "JSON keyed by the exact scoped component name:\n"
     '{"<scoped-name>": {"trigger": "...", "essence": "...", '
-    '"rationale": "...", "should_solve": true, "failure_probe": "..."}}.\n\n'
+    '"rationale": "...", "should_solve": true, "failure_probe": "...", '
+    '"metrics": [{"name": "...", "essence": "..."}]}}.\n\n'
     "PLUGIN MANIFEST + COMPONENTS:\n"
 )
 

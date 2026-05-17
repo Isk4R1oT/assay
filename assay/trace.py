@@ -59,6 +59,7 @@ class ResultMeta:
     errors: tuple[str, ...]
     permission_denials: int
     api_error_status: int | None
+    latency_ms: int | None = None  # wall-clock of the SUT run (D.1 metric)
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,7 @@ def trace_from_json(d: dict[str, object]) -> Trace:
             model=str(r["model"]), claude_code_version=str(r["claude_code_version"]),
             errors=tuple(r["errors"]), permission_denials=int(r["permission_denials"]),
             api_error_status=r["api_error_status"],
+            latency_ms=r.get("latency_ms"),
         )
         if isinstance(r, dict) else None
     )
@@ -181,6 +183,7 @@ class TraceRecorder:
                 errors=tuple(msg.errors or ()),
                 permission_denials=len(msg.permission_denials or []),
                 api_error_status=msg.api_error_status,
+                latency_ms=int(getattr(msg, "duration_ms", 0) or 0),
             )
             return
 
