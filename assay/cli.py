@@ -83,7 +83,29 @@ def cmd_init(args: argparse.Namespace) -> int:
         analyzer = SdkAgentAnalyzer(args.generator_model, allow_spend=True,
                                     judge_model=sut, sut_model=sut)
 
+    from assay.cards import draft_to_machine
+    from assay.draft_agent import construct_validity
+    from assay.schema import Fixture
+
     drafts = analyze_plugin(plugin_root, analyzer)
+    # CORPUS-VALIDITY-FIX-BRIEF §3.C: a construct-invalid draft (no
+    # provisioned input + a positive-artifact oracle) is DROPPED WITH A
+    # RECORDED REASON — never written as a card / silently scored 0.
+    kept: list = []
+    dropped: list[tuple[str, str]] = []
+    for d in drafts:
+        ok, reason = construct_validity(
+            Fixture.model_validate(draft_to_machine(d)))
+        (kept.append(d) if ok else dropped.append((d.id, reason)))
+    if dropped:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "DROPPED.md").write_text(
+            "# Construct-invalid fixtures dropped (CORPUS-VALIDITY-FIX-BRIEF "
+            "§3.C — recorded, never silently scored 0)\n\n"
+            + "\n".join(f"- `{i}` — {r}" for i, r in dropped) + "\n")
+        print(p.warn(f"  {len(dropped)} construct-invalid draft(s) DROPPED "
+                     f"with reasons → {out / 'DROPPED.md'} (never silent-0)"))
+    drafts = kept
     write_cards(drafts, cards_dir)
     jsonl = out / f"{plugin_root.name}.jsonl"
     n = derive_jsonl(cards_dir, jsonl)

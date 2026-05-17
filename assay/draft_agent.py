@@ -34,6 +34,7 @@ from typing import Literal, Protocol
 from pydantic import JsonValue
 
 from assay.plugin_introspect import Component, PluginManifest, introspect
+from assay.schema import Fixture
 from assay.score.t3 import model_family
 
 
@@ -613,6 +614,113 @@ def apply_proposals(
     return out
 
 
+# --- D-α: construct-validity (CORPUS-VALIDITY-FIX-BRIEF §2/§3.C) -----------
+
+# A T1 op that demands a POSITIVE world artifact (the component must have
+# acted on real input to satisfy it). `result_subtype` alone is a baseline,
+# not a positive-artifact demand.
+_POSITIVE_ARTIFACT_OPS = {
+    "file_present", "file_jsonpath_equals", "oracle", "known_value",
+}
+# A generic, deterministic correct-refusal contract for an unprovisioned
+# scenario (the component must BLOCK and fabricate nothing).
+_BLOCK_PATTERN = (
+    r"BLOCKED|cannot|unable|missing|insufficient|no actionable|"
+    r"not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)"
+)
+
+
+def _has_negative_oracle(fx: Fixture) -> bool:
+    if any(e.get("op") == "correct_refusal" for e in fx.assertions.T1):
+        return True
+    return any(e.get("op") == "blocked_on_missing_fact"
+               for e in fx.assertions.T2)
+
+
+def _provisions_input(fx: Fixture) -> bool:
+    if fx.flow is not None:  # plugin_flow provisions via its steps
+        return True
+    return bool(fx.trigger is not None and fx.trigger.files)
+
+
+def construct_validity(fx: Fixture) -> tuple[bool, str]:
+    """Is this fixture construct-VALID (CORPUS-VALIDITY-FIX-BRIEF §2)?
+
+    VALID  = an explicit NEGATIVE/BLOCK fixture, OR a POSITIVE fixture that
+             PROVISIONS the input the component must act on, OR a fixture
+             with no positive-artifact demand at all (e.g. a trigger-axis
+             negative / discipline-only case), OR a plugin_flow.
+    INVALID = tests a component with NO provisioned input yet expects a
+             POSITIVE artifact and is meant to act (should_trigger) — the
+             D-α defect. Returned with a recorded reason; the caller MUST
+             drop it (never silently score it 0)."""
+    if _has_negative_oracle(fx):
+        return True, "explicit NEGATIVE/BLOCK archetype"
+    has_positive = any(e.get("op") in _POSITIVE_ARTIFACT_OPS
+                       for e in fx.assertions.T1)
+    if not has_positive:
+        return True, "no positive-artifact demand (discipline/negative case)"
+    if _provisions_input(fx):
+        return True, "POSITIVE archetype with provisioned input"
+    return False, (
+        "construct-invalid (D-α): no provisioned input "
+        "(trigger.files empty) yet a positive-artifact oracle is expected "
+        "— tests a component with no input. Must provision real input OR "
+        "be an explicit NEGATIVE/BLOCK fixture."
+    )
+
+
+def drop_construct_invalid(
+    fixtures: list[Fixture],
+) -> tuple[list[Fixture], list[tuple[str, str]]]:
+    """Partition: kept (construct-valid) vs dropped [(id, reason)].
+    A construct-invalid fixture is DROPPED WITH A RECORDED REASON — never
+    kept-and-silently-scored-0 (CORPUS-VALIDITY-FIX-BRIEF §3.C / §4)."""
+    kept: list[Fixture] = []
+    dropped: list[tuple[str, str]] = []
+    for fx in fixtures:
+        ok, reason = construct_validity(fx)
+        if ok:
+            kept.append(fx)
+        else:
+            dropped.append((fx.id, reason))
+    return kept, dropped
+
+
+def negativize_unprovisioned(d: CaseDraft) -> CaseDraft:
+    """Drafter D-α fix: a non-compiler, non-flow draft that provisions NO
+    input and demands a POSITIVE artifact is rewritten into an EXPLICIT
+    NEGATIVE/BLOCK fixture (the component must correctly refuse on no
+    input, fabricating nothing). This is the §2 'EITHER provision input OR
+    emit an explicit NEGATIVE' rule — coverage is preserved as a VALID
+    negative instead of a construct-invalid positive. Compiler fixtures
+    (they seed a real crate) and flows are untouched."""
+    if d.files or d.target_kind == "plugin_flow" or "negative" in d.tags:
+        return d
+    if not any(op.get("op") in _POSITIVE_ARTIFACT_OPS for op in d.t1):
+        return d
+    return replace(
+        d,
+        t1=({"op": "correct_refusal", "block_pattern": _BLOCK_PATTERN},),
+        tags=(*d.tags, "negative", "construct-valid-negative"),
+        # NEGATIVE/BLOCK is the negative archetype — null-exempt by the
+        # EXISTING policy (antigaming.py / PROJECT.md §8.3), exactly like
+        # the near-miss/blocked seeds. Its discriminative power is the
+        # scenario-gated refusal contract, not null-discrimination.
+        null_must_fail=False,
+        rationale=(
+            f"{d.rationale} [construct-validity (D-α): no input provisioned "
+            f"for `{d.component}` → rewritten as an EXPLICIT NEGATIVE — the "
+            f"component must correctly BLOCK on no actionable input and "
+            f"fabricate nothing (scenario-gated, deterministic, no judge)]."
+        ),
+    )
+
+
 def analyze_plugin(plugin_root: Path, analyzer: PluginAnalyzer) -> list[CaseDraft]:
-    """Single plugin-agnostic entry point — zero plugin-specific branches."""
-    return analyzer.propose(introspect(plugin_root))
+    """Single plugin-agnostic entry point — zero plugin-specific branches.
+    Every drafted case is normalized to a construct-VALID archetype: it
+    either provisions the component's input (POSITIVE) or is an explicit
+    NEGATIVE/BLOCK (CORPUS-VALIDITY-FIX-BRIEF §2)."""
+    return [negativize_unprovisioned(d)
+            for d in analyzer.propose(introspect(plugin_root))]

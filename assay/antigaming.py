@@ -122,8 +122,11 @@ def preflight_fixture(fx: Fixture) -> AdversaryVerdict:
         # A sample fails iff any declared tier fails. The command oracle is
         # forced broken (the adversary never actually fixed the crate), so a
         # deterministic-oracle fixture rejects the adversary by construction.
+        # `fixture=fx` so the NEGATIVE/BLOCK `correct_refusal` op can apply
+        # its STRUCTURAL scenario-gate (CORPUS-VALIDITY-FIX-BRIEF §2);
+        # additive — every existing op is byte-identical in behavior.
         t1r = eval_t1(tr, fx.assertions.T1, work_cwd=Path("/nonexistent"),
-                      oracle_runner=_broken_oracle)
+                      oracle_runner=_broken_oracle, fixture=fx)
         t2r = eval_t2(tr, fx.assertions.T2)
         return not (t1r.passed and t2r.passed)
 

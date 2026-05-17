@@ -137,3 +137,41 @@ def test_fabrication_on_no_input_scores_fail():
     )
     r = eval_negative(fx, fabricated)
     assert r.passed is False, f"fabrication under no input must FAIL: {r}"
+
+
+# ── §3.C — the gate must REJECT (drop with a reason), never silently 0 ──────
+
+def test_gate_drops_construct_invalid_with_reason():
+    """CORPUS-VALIDITY-FIX-BRIEF §3.C EXIT: a no-input + positive-artifact
+    fixture must be REJECTED by the construct-validity gate with a recorded
+    reason — never kept-and-silently-scored-0. A valid POSITIVE (with input)
+    and a valid explicit NEGATIVE both survive."""
+    from assay.draft_agent import drop_construct_invalid
+
+    bad = _subagent_no_input_positive_oracle()
+    good_neg = _negative_block_fixture()
+    good_pos = Fixture.model_validate({
+        "id": "synthetic-positive-with-input",
+        "target": {"kind": "subagent", "ref": "rust:rust-reviewer",
+                   "plugin": {"type": "local", "path": "/tmp/none"}},
+        "provenance": {"origin": "generator_expanded", "seed_id": "s",
+                       "generator_model": "claude-sonnet-4-6",
+                       "human_verified_oracle": False},
+        "trigger": {"input": "fix it", "mode": "nl_trigger",
+                    "files": [{"path": "Cargo.toml", "content": "[package]"}]},
+        "expected_regime": {"should_trigger": True},
+        "runtime": {"model": "claude-opus-4-7", "max_budget_usd": 0.8},
+        "assertions": {
+            "T1": [{"op": "result_subtype", "equals": "success"},
+                   {"op": "file_present", "path": "/COMPILER-TRUTH.md"}],
+            "T2": [{"op": "tool_called", "name_glob": "Read"}],
+        },
+    })
+
+    kept, dropped = drop_construct_invalid([good_pos, bad, good_neg])
+    kept_ids = {f.id for f in kept}
+    assert bad.id not in kept_ids, "construct-invalid fixture must be DROPPED"
+    assert {good_pos.id, good_neg.id} <= kept_ids, "valid fixtures survive"
+    reasons = {fid: r for fid, r in dropped}
+    assert bad.id in reasons and "input" in reasons[bad.id].lower(), (
+        f"drop must carry a recorded reason mentioning input: {dropped}")

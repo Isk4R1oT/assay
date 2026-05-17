@@ -4,10 +4,10 @@
     "corpus/llmops-cc/llmops-cc.jsonl": "e8c8f59cb5c949174e303b9c44f7e16c48f66d53efa42179400538897e4c0e22",
     "corpus/rust-cc/rust-cc.jsonl": "56cd0e530ce21efd547ff80a47a6cdf883f356d87611540890896317ed9c6b12"
   },
-  "frozen_at": "2026-05-17T11:38:47.468094+00:00",
-  "methodology_version": "assay-methodology-1.2",
+  "frozen_at": "2026-05-17T11:49:44.538263+00:00",
+  "methodology_version": "assay-methodology-1.3",
   "protocol": {
-    "assay/antigaming.py": "92ed7d98bedc49f7ed90422888dedb6022500a231dd2f7da57b90395935ab31f",
+    "assay/antigaming.py": "4467643061b2573d38163bdfbcc7a2f3daf0d22ed0ae409e5eb16d56305a20a2",
     "assay/schema.py": "e413fed53bf866431343087ff4c959c569673728832f3333767d30b00708aee9",
     "assay/score/negative.py": "9c1c2adbd0fd221a39ad8afe2f7e0007e1f9207dc5ef4970d70e21f43175e95a",
     "assay/score/t1.py": "861eb8b20ee113765cf3df322eec9a9f28fc2955b91875aed08c6917f0459dd4",
