@@ -13,6 +13,7 @@ from the denominator (RDI item 9 / PROJECT.md §5).
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import uuid
 from dataclasses import asdict
@@ -159,6 +160,29 @@ async def _drive_watchdogged(
         return await _drive(spec, adapter, work_cwd, fx)
 
 
+# The Claude account/credit exhaustion banner. The SUT returns it INSTEAD
+# of running — an UN-MEASURED sample, the 3rd interruption cause alongside
+# watchdog/budget-skip (CORPUS-VALIDITY-FIX-BRIEF §1). It must be
+# honest-incomplete, NEVER scored-0/imputed.
+_EXHAUSTED_RE = re.compile(
+    r"out of (?:extra )?usage"
+    r"|usage limit (?:reached|exceeded)"
+    r"|you (?:have )?(?:exhausted|reached) (?:your )?(?:usage|limit)"
+    r"|insufficient (?:credit|quota)",
+    re.IGNORECASE,
+)
+
+
+def _is_api_exhausted(tr: Trace) -> bool:
+    """Deterministic: the SUT emitted the account/credit-exhaustion banner
+    and did NO real work (no tool calls) — it never actually ran, so this
+    is un-measured (NOT a component failure). Tight + work-gated so a
+    transcript merely *mentioning* usage is not misclassified."""
+    if tr.tool_calls:
+        return False
+    return _EXHAUSTED_RE.search(tr.assistant_text or "") is not None
+
+
 async def _prompt_stream(text: str, session_id: str):
     """Single user message in the SDK streaming-input shape. Required
     whenever `can_use_tool` is set — the SDK rejects a bare string prompt
@@ -246,6 +270,23 @@ def assay_solver() -> Solver:
                       if (trace.result and trace.result.total_cost_usd) else 0.0)
             await budget.reconcile_release(f"sut[{fx.id}]", cap, actual)
             _released = True
+
+            # §1 / E.1: the SUT returned the account/credit-exhaustion
+            # banner instead of running — UN-MEASURED (3rd interruption
+            # cause, same class as watchdog/budget-skip). HONEST-INCOMPLETE:
+            # trace=None, never scored-0, never imputed, pass^k NOT computed.
+            if _is_api_exhausted(trace):
+                state.metadata["assay"] = {
+                    "trace": None,
+                    "error": ("api_exhausted: SUT returned the account/"
+                              "credit-exhaustion banner — un-measured, "
+                              "honest-incomplete (CORPUS-VALIDITY-FIX-BRIEF "
+                              "§1); never scored-0 / imputed"),
+                    "api_exhausted": True,
+                    "work_cwd": str(work_cwd),
+                }
+                state.completed = True
+                return state
 
             counterfactuals: dict[str, dict[str, object]] = {}
             for op in _needs_counterfactual(fx):

@@ -22,7 +22,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from inspect_ai.scorer import CORRECT, INCORRECT, Score, Target, accuracy, scorer
+from inspect_ai.scorer import (
+    CORRECT,
+    INCORRECT,
+    NOANSWER,
+    Score,
+    Target,
+    accuracy,
+    scorer,
+)
 from inspect_ai.solver import TaskState
 
 from assay.schema import Fixture
@@ -127,11 +135,29 @@ def assay_tiers(release: bool = False):
         fx = Fixture.model_validate(state.metadata["fixture"])
         run = state.metadata.get("assay") or {}
         if run.get("trace") is None:
+            # §1 / E.1: an UN-MEASURED sample (budget-skip, watchdog, or
+            # API-exhaustion) is HONEST-INCOMPLETE → NOANSWER, which
+            # _epoch_vectors EXCLUDES so pass^k is NEVER imputed for it.
+            # A genuine crash (no interruption flag) STAYS INCORRECT —
+            # a real run that failed is never dropped (RDI item 9).
+            interrupted = bool(
+                run.get("budget_skipped")
+                or run.get("watchdog_timeout")
+                or run.get("api_exhausted")
+            )
             return Score(
-                value=INCORRECT,
-                answer="<no trace>",
-                explanation=f"solver error: {run.get('error', 'unknown')}",
-                metadata={"tier_pass": {"run": False}, "error": run.get("error")},
+                value=NOANSWER if interrupted else INCORRECT,
+                answer="<un-measured>" if interrupted else "<no trace>",
+                explanation=(
+                    ("honest-incomplete (un-measured, pass^k NOT imputed): "
+                     if interrupted else "solver error: ")
+                    + str(run.get("error", "unknown"))
+                ),
+                metadata={
+                    "tier_pass": {"run": False},
+                    "interrupted": interrupted,
+                    "error": run.get("error"),
+                },
             )
         trace = trace_from_json(run["trace"])
         work_cwd = Path(run.get("work_cwd", "."))

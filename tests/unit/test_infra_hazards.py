@@ -97,3 +97,100 @@ def test_drifted_protocol_halts_the_run(tmp_path):
     with pytest.raises(ProtocolDrifted) as ei:
         assert_protocol_intact(repo, pin)
     assert "antigaming" in str(ei.value)
+
+
+# ── E.1 — API-exhaustion is the 3rd interruption cause: an un-measured ─────
+#         sample MUST be honest-incomplete, never scored-0/imputed (§1).
+
+def _fixture_dict() -> dict:
+    return {
+        "id": "ex", "target": {"kind": "skill", "ref": "p:s",
+        "plugin": {"type": "local", "path": "/abs"}},
+        "provenance": {"origin": "human_seed", "seed_id": "s",
+                       "generator_model": "g", "human_verified_oracle": True},
+        "trigger": {"input": "go", "mode": "nl_trigger"},
+        "expected_regime": {"should_trigger": True},
+        "runtime": {"model": "claude-opus-4-7", "max_budget_usd": 0.5},
+        "assertions": {"T1": [{"op": "result_subtype", "equals": "success"}]},
+    }
+
+
+class _State:
+    def __init__(self, run: dict):
+        self.metadata = {"fixture": _fixture_dict(), "assay": run}
+        self.completed = False
+
+
+class _Sc:
+    def __init__(self, value: str):
+        self.value = value
+        self.metadata: dict = {}
+
+
+class _Smp:
+    def __init__(self, sid: str, value: str):
+        self.id = sid
+        self.scores = {"assay": _Sc(value)}
+
+
+class _Log:
+    def __init__(self, samples: list):
+        self.samples = samples
+
+
+def test_api_exhaustion_is_honest_incomplete_not_a_scored_fail():
+    """CORPUS-VALIDITY-FIX-BRIEF §1/§E.1. An 'out of usage' / API-exhausted
+    SUT response is UN-MEASURED: it MUST be honest-incomplete (NOANSWER,
+    excluded from pass^k), never scored-0/imputed. Same class as
+    watchdog/budget-skip. A genuine crash (no interruption flag) MUST stay
+    INCORRECT (RDI item 9 — a real run that failed is never dropped).
+    FAILS pre-fix: no detector; scorer returns INCORRECT for the notice;
+    _epoch_vectors counts it as a failure."""
+    import anyio
+    from inspect_ai.scorer import INCORRECT, NOANSWER
+
+    from assay.score.inspect_scorers import assay_tiers
+    from assay.scorecard import _epoch_vectors
+    from assay.solver import _is_api_exhausted
+    from assay.trace import ResultMeta, Trace
+
+    def _mk(text: str) -> Trace:
+        return Trace(assistant_text=text, result=ResultMeta(
+            subtype="success", is_error=False, num_turns=1,
+            total_cost_usd=0.0, model="claude-opus-4-7",
+            claude_code_version="2.1.142", errors=(),
+            permission_denials=0, api_error_status=None))
+
+    # (1) deterministic detector — the exact Claude exhaustion notice
+    assert _is_api_exhausted(_mk(
+        "You're out of extra usage · resets 7pm (Asia/Yekaterinburg)")) is True
+    assert _is_api_exhausted(_mk(
+        "BLOCKED — there is no Rust in this project, not dispatching")) is False
+
+    score = assay_tiers()
+
+    async def _val(run: dict) -> str:
+        return str((await score(_State(run), None)).value)
+
+    # (2) all THREE interruption causes ⇒ NOANSWER (honest-incomplete),
+    #     NEVER INCORRECT. A genuine crash (no flag) STAYS INCORRECT.
+    assert anyio.run(_val, {"trace": None, "api_exhausted": True,
+                            "error": "out of usage"}) == NOANSWER
+    assert anyio.run(_val, {"trace": None, "watchdog_timeout": True,
+                            "error": "watchdog"}) == NOANSWER
+    assert anyio.run(_val, {"trace": None, "budget_skipped": True,
+                            "error": "budget"}) == NOANSWER
+    assert anyio.run(_val, {"trace": None,
+                            "error": "RuntimeError: real crash"}) == INCORRECT
+
+    # (3) _epoch_vectors EXCLUDES un-measured samples ⇒ pass^k NOT computed
+    #     (len(vec) < N ⇒ incomplete); a real fail is still counted.
+    log = _Log(
+        [_Smp("ex", NOANSWER) for _ in range(5)]
+        + [_Smp("realfail", INCORRECT) for _ in range(5)]
+    )
+    vecs = _epoch_vectors(log)
+    assert "ex" not in vecs or len(vecs["ex"]) == 0, (
+        "API-exhausted epochs must be EXCLUDED — pass^k never imputed")
+    assert len(vecs["realfail"]) == 5 and not any(vecs["realfail"]), (
+        "a genuine measured failure is still counted (RDI item 9)")

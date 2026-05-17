@@ -22,6 +22,7 @@ from assay.trust import TrustInputs, TrustVerdict, assess
 from assay.validity import GateOutcome, phase1_deterministic_gates
 
 _CORRECT = "C"
+_NOANSWER = "N"  # un-measured / honest-incomplete sentinel (§1; excluded)
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,13 @@ def _epoch_vectors(log: EvalLog) -> dict[str, list[bool]]:
     by_fx: dict[str, list[bool]] = defaultdict(list)
     for s in log.samples or []:
         sc = next(iter(s.scores.values())) if s.scores else None
+        # §1 / E.1: an UN-MEASURED epoch (NOANSWER — budget-skip / watchdog
+        # / API-exhaustion) is EXCLUDED, never counted as a pass OR a fail.
+        # pass^k is computed only over real measurements; len(vec)<N ⇒ the
+        # fixture is honest-incomplete, never imputed.
+        if sc is not None and str(sc.value) == _NOANSWER:
+            by_fx[str(s.id)]  # ensure the fixture is known, append NOTHING
+            continue
         passed = sc is not None and str(sc.value) == _CORRECT
         by_fx[str(s.id)].append(passed)
     return by_fx
