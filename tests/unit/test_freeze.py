@@ -11,7 +11,8 @@ def test_freeze_is_deterministic_and_detects_drift(tmp_path):
     repo = tmp_path
     (repo / "assay/score").mkdir(parents=True)
     for m in ("assay/schema.py", "assay/score/t1.py", "assay/score/t2.py",
-              "assay/score/t3.py", "assay/stats.py", "assay/trust.py",
+              "assay/score/t3.py", "assay/score/negative.py",
+              "assay/stats.py", "assay/trust.py",
               "assay/validity.py", "assay/antigaming.py"):
         (repo / m).write_text(f"# {m}\n")
     corp = repo / "corpus/x.jsonl"
@@ -37,6 +38,9 @@ def test_freeze_is_deterministic_and_detects_drift(tmp_path):
 
 
 def test_real_repo_freeze_roundtrips(tmp_path):
-    # the live protocol modules all exist and hash stably
+    # the live protocol modules all exist and hash stably. The set grew
+    # 8→9: the scenario-gated NEGATIVE oracle (assay/score/negative.py)
+    # decides pass/fail ⇒ it is protocol and MUST be frozen+hashed
+    # (CORPUS-VALIDITY-FIX-BRIEF §2; surfaced, not hidden).
     fz = compute_freeze(ROOT, [ROOT / "corpus/rust-cc/rust-cc.jsonl"], "test")
-    assert len(fz.protocol) == 8 and all(len(h) == 64 for h in fz.protocol.values())
+    assert len(fz.protocol) == 9 and all(len(h) == 64 for h in fz.protocol.values())

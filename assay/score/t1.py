@@ -21,6 +21,8 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
+from assay.schema import Fixture
+from assay.score.negative import eval_negative
 from assay.score.t2 import OpResult, TierResult
 from assay.trace import Trace
 
@@ -122,6 +124,7 @@ def eval_t1(
     *,
     work_cwd: Path,
     oracle_runner: OracleRunner = real_oracle_runner,
+    fixture: Fixture | None = None,
 ) -> TierResult:
     if not ops:
         return TierResult(True, ())
@@ -154,6 +157,17 @@ def eval_t1(
                     f"`{' '.join(cmd)}` exit={run.exit_code} want={want_exit}"
                     + (f" :: {run.stdout.strip()[:200]}" if run.stdout.strip() else ""),
                 ))
+            elif op == "correct_refusal":
+                # NEGATIVE/BLOCK archetype (CORPUS-VALIDITY-FIX-BRIEF §2).
+                # Scenario-gating is STRUCTURAL (fixture.trigger.files), so
+                # the fixture context is mandatory — never silently skip a
+                # tier (that would be the D-β bug inverted).
+                if fixture is None:
+                    raise ValueError(
+                        "correct_refusal op requires fixture context for "
+                        "structural scenario-gating — refusing to score "
+                        "blind (anti-cheat §1)")
+                out.append(eval_negative(fixture, trace))
             else:
                 raise ValueError(f"unknown T1 op {op!r} (explicit dispatch only)")
     finally:

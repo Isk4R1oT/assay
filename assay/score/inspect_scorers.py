@@ -137,7 +137,7 @@ def assay_tiers(release: bool = False):
         work_cwd = Path(run.get("work_cwd", "."))
         cfs = {k: trace_from_json(v) for k, v in (run.get("counterfactuals") or {}).items()}
 
-        t1 = eval_t1(trace, fx.assertions.T1, work_cwd=work_cwd)
+        t1 = eval_t1(trace, fx.assertions.T1, work_cwd=work_cwd, fixture=fx)
         t2 = eval_t2(trace, fx.assertions.T2, counterfactuals=cfs)
         all_pass = t1.passed and t2.passed
 
