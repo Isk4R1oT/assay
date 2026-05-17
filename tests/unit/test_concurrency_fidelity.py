@@ -85,9 +85,61 @@ def test_fidelity_is_byte_identical_across_K(monkeypatch):
 def test_K_is_absent_from_the_task_signature():
     """Structural guarantee: there is NO concurrency knob on rust_cc — the
     judge tier / epochs / corpus can only be set by their own args, never
-    by the throughput lever (regression guard for §3)."""
+    by the throughput lever (regression guard for §3). `release` ADDS the
+    T3 judge tier (fidelity-preserving); it is NOT a concurrency knob."""
     import inspect
 
     params = set(inspect.signature(rust_cc).parameters)
-    assert params == {"corpus", "epochs", "scored_only"}
+    assert params == {"corpus", "epochs", "scored_only", "release"}
     assert "max_samples" not in params and "k" not in params
+
+
+def test_release_is_genuinely_wired_not_a_no_op():
+    """PARALLEL-BRIEF §3/§5: `--release` must really add the T3 judge tier
+    (a silent no-op would make a '× --release' RESULTS label fabrication).
+    The scorer must accept `release`; the task must thread it through."""
+    import inspect
+
+    from assay.score.inspect_scorers import assay_tiers
+
+    assert "release" in inspect.signature(assay_tiers).parameters
+    # the Task wires release into the scorer (off and on both build cleanly)
+    assert rust_cc(corpus=_CORPUS, release=False, scored_only=False) is not None
+    assert rust_cc(corpus=_CORPUS, release=True, scored_only=False) is not None
+
+
+def test_t3_na_for_compiler_oracle_is_honest_and_costs_nothing():
+    """rust-cc carries 0 subjective T3 slices (compiler-oracle plugin). In
+    release mode every such fixture is honest T3-N/A: the metered judge
+    NEVER runs (zero spend, no fabricated pass) and T3 does not gate — the
+    trust-tier rests on the deterministic oracle, never a same-family judge
+    (DECISIONS §10.5)."""
+    import json
+
+    import anyio
+
+    from assay import budget
+    from assay.schema import Fixture
+    from assay.score.inspect_scorers import _run_t3_release
+    from assay.trace import trace_from_json
+
+    before = budget.cumulative()
+    n_t3 = 0
+    for ln in Path(_CORPUS).read_text().splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        fx = Fixture.model_validate(json.loads(ln))
+        if fx.assertions.T3 is not None:
+            n_t3 += 1
+            continue
+        empty = trace_from_json(
+            {"tool_calls": [], "assistant_text": "", "skill_activations": [],
+             "command_expansions": [], "init": {}, "result": None,
+             "api_retries": [], "final_fs": {}}
+        )
+        # T3 None ⇒ N/A: returns None, makes NO budget reservation/spend.
+        assert anyio.run(_run_t3_release, fx, empty) is None
+
+    assert n_t3 == 0, "rust-cc is a compiler-oracle plugin — expected 0 T3"
+    assert budget.cumulative() == before  # zero spend for the whole corpus

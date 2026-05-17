@@ -165,12 +165,16 @@ def cmd_run(args: argparse.Namespace) -> int:
     from assay.tasks.rust_cc import rust_cc
 
     k = _resolve_max_samples()
+    rel = bool(getattr(args, "release", False))
     print(p.dim(f"confirmed — driving real Claude Code, ~${proj:.2f} "
-                f"projected, parallel K={k} (reserve-guarded ≤ "
-                f"${_b.ceiling():.0f})…"))
+                f"projected, parallel K={k}, release={'on (T3 judge tier '
+                'added; metered, reserve-guarded)' if rel else 'off'} "
+                f"(reserve-guarded ≤ ${_b.ceiling():.0f})…"))
     logs = inspect_eval(
         # FULL corpus (scored_only=False), full epochs — fidelity unchanged.
-        rust_cc(corpus=str(corpus), epochs=args.epochs, scored_only=False),
+        # release ADDS the T3 judge tier; it never reduces epochs/corpus.
+        rust_cc(corpus=str(corpus), epochs=args.epochs, scored_only=False,
+                release=rel),
         model="mockllm/model",
         log_dir=args.log_dir,
         max_samples=k,                     # concurrent samples (throughput)
@@ -186,7 +190,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         corpus_fixtures=fixtures,  # Step E: headline self-audit signal
     )
     print(render(sc))
-    out_md = Path(f"RESULTS-{plugin_root.name}-v0.md")
+    out_md = Path(f"RESULTS-{plugin_root.name}-v1.md")
     write_results_md(sc, out_md)
 
     # regression gate (disjoint-CI, runtime-aware) — live.

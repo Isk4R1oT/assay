@@ -24,13 +24,16 @@ _DEFAULT_CORPUS = Path("corpus/rust-cc/rust-cc.jsonl")
 
 
 @task
-def rust_cc(corpus: str | None = None, epochs: int = 5, scored_only: bool = True) -> Task:
+def rust_cc(corpus: str | None = None, epochs: int = 5,
+            scored_only: bool = True, release: bool = False) -> Task:
     path = Path(corpus or os.environ.get("ASSAY_CORPUS", _DEFAULT_CORPUS))
     dataset = load_corpus(path, scored_only=scored_only)
     return Task(
         dataset=dataset,
         solver=assay_solver(),
-        scorer=assay_tiers(),
+        # release ADDS the T3 judge tier (never removes epochs/corpus) —
+        # fidelity-preserving by construction (PARALLEL-BRIEF §3).
+        scorer=assay_tiers(release=release),
         # Inspect drives the COUNT; the assay solver guarantees independence
         # (fresh UUID session per epoch). pass^k is computed by assay.stats,
         # NOT an Inspect reducer (Inspect's pass_at_k is the optimistic
