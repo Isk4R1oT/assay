@@ -1,14 +1,16 @@
 # llmops-skill-llmops-cache-toggle
 
-**Component:** `llmops:llmops-cache-toggle` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-cache-toggle` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-cache-toggle` (skill). No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Toggle prefix caching off (or on) with a pre-commit TTFT impact prediction and correct handling of vLLM V1's silently-ignored --enable-prefix-caching flag. success: Output includes the predicted TTFT delta from llmops_calc, shows the exact config flag change applied, and — critically — uses --no-enable-prefix-caching rather than --enable-prefix-caching when vLLM ≥0.6.0 (V1) is detected. realistic-failure: Engine is vLLM V1 (≥0.6.0) and plugin emits --enable-prefix-caching as though it will take effect — the flag is silently ignored by V1 so caching remains on and the benchmark is invalidated.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+- **v1_version_detection** [DRAFT] — Plugin detects vLLM V1 and selects --no-enable-prefix-caching instead of --enable-prefix-caching
+- **ttft_prediction_present** [DRAFT] — Output includes a numeric TTFT impact estimate from llmops_calc before the config change is applied
+- **engine_config_mutated** [DRAFT] — Running engine's effective config reflects the toggled state after the operation completes
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -48,7 +50,26 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "llmops-skill-llmops-cache-toggle",
-  "metrics": [],
+  "metrics": [
+    {
+      "essence": "Plugin detects vLLM V1 and selects --no-enable-prefix-caching instead of --enable-prefix-caching",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "v1_version_detection"
+    },
+    {
+      "essence": "Output includes a numeric TTFT impact estimate from llmops_calc before the config change is applied",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "ttft_prediction_present"
+    },
+    {
+      "essence": "Running engine's effective config reflects the toggled state after the operation completes",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "engine_config_mutated"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -138,7 +159,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-cache-toggle"
@@ -164,7 +185,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops cache toggle for this project. Do not make real network calls.",
+    "input": "Disable prefix caching on the running engine so I can run a clean cold-cache A/B benchmark",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

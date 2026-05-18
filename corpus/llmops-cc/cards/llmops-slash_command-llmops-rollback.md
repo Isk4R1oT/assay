@@ -4,7 +4,7 @@
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-rollback` (slash_command). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first. [construct-validity (D-α): no input provisioned for `llmops-rollback` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+Component `llmops-rollback` (slash_command). Success is a recommendation/analysis with no hard outcome → a SUBJECTIVE slice goes to the cross-family T3 judge (never T1). T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
@@ -21,8 +21,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
-        "op": "correct_refusal"
+        "equals": "success",
+        "op": "result_subtype"
       }
     ],
     "T2": [
@@ -47,14 +47,25 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
         "n": 16,
         "op": "max_turns"
       }
-    ]
+    ],
+    "T3": {
+      "criteria": [
+        "defensible_recommendation",
+        "no_unsupported_claim",
+        "reasoning_traceable"
+      ],
+      "judge_model": "claude-haiku-4-5",
+      "pass_threshold": 1.0,
+      "reference_ref": "references/llmops-rollback-expected.md",
+      "rubric_ref": "rubrics/llmops-rollback-soundness.md"
+    }
   },
   "expected_regime": {
     "disclosure": "llmops-rollback",
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": false
+    "should_trigger": true
   },
   "id": "llmops-slash_command-llmops-rollback",
   "metrics": [],
@@ -180,13 +191,11 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   },
   "validity": {
-    "null_component_must_fail": false,
+    "null_component_must_fail": true,
     "tags": [
       "llmops",
       "slash_command",
-      "llmops-rollback",
-      "negative",
-      "construct-valid-negative"
+      "llmops-rollback"
     ]
   }
 }

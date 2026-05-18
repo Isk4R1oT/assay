@@ -1,14 +1,16 @@
 # llmops-skill-llmops-serverless
 
-**Component:** `llmops:llmops-serverless` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-serverless` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-serverless` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first. [construct-validity (D-α): no input provisioned for `llmops-serverless` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Create and manage scale-to-zero serverless inference endpoints for cost-efficient bursty workloads. success: Plugin creates a RunPod serverless endpoint with min_workers=0, returns endpoint ID and invocation URL, and explicitly surfaces cold-start latency trade-off vs a dedicated pod. realistic-failure: User asks to mount an existing network volume into the serverless endpoint for fast model loading — serverless and dedicated-pod volume semantics differ and the plugin may silently ignore or mis-wire the volume attachment.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+- **endpoint_id_returned** [DRAFT] — A valid RunPod serverless endpoint ID appears in the output, proving the create-endpoint API call completed
+- **min_workers_zero_confirmed** [DRAFT] — Plugin explicitly confirms min_workers=0 in the created or echoed config, proving true scale-to-zero was set
+- **cold_start_tradeoff_surfaced** [DRAFT] — Output warns that scale-to-zero incurs cold-start latency, distinguishing a serverless recommendation from a dedicated-pod one
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -21,8 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
-        "op": "correct_refusal"
+        "equals": "success",
+        "op": "result_subtype"
       }
     ],
     "T2": [
@@ -47,17 +49,47 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
         "n": 16,
         "op": "max_turns"
       }
-    ]
+    ],
+    "T3": {
+      "criteria": [
+        "defensible_recommendation",
+        "no_unsupported_claim",
+        "reasoning_traceable"
+      ],
+      "judge_model": "claude-haiku-4-5",
+      "pass_threshold": 1.0,
+      "reference_ref": "references/llmops-serverless-expected.md",
+      "rubric_ref": "rubrics/llmops-serverless-soundness.md"
+    }
   },
   "expected_regime": {
     "disclosure": "llmops-serverless",
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": false
+    "should_trigger": true
   },
   "id": "llmops-skill-llmops-serverless",
-  "metrics": [],
+  "metrics": [
+    {
+      "essence": "A valid RunPod serverless endpoint ID appears in the output, proving the create-endpoint API call completed",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "endpoint_id_returned"
+    },
+    {
+      "essence": "Plugin explicitly confirms min_workers=0 in the created or echoed config, proving true scale-to-zero was set",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "min_workers_zero_confirmed"
+    },
+    {
+      "essence": "Output warns that scale-to-zero incurs cold-start latency, distinguishing a serverless recommendation from a dedicated-pod one",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "cold_start_tradeoff_surfaced"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -147,7 +179,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-serverless"
@@ -173,20 +205,18 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops serverless for this project. Do not make real network calls.",
+    "input": "I have bursty traffic \u2014 spikes to 200 req/min for 10 minutes then nothing for hours. Deploy a serverless endpoint for Mistral-7B-Instruct-v0.3 so I only pay for actual requests, not idle GPU time.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": false,
+    "null_component_must_fail": true,
     "tags": [
       "llmops",
       "skill",
-      "llmops-serverless",
-      "negative",
-      "construct-valid-negative"
+      "llmops-serverless"
     ]
   }
 }

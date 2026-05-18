@@ -97,8 +97,13 @@ def test_second_unrelated_plugin_loads_all_kinds():
     from assay.dataset import load_corpus
     from assay.tasks.rust_cc import rust_cc
 
-    ds = load_corpus(Path("corpus/llmops-cc/llmops-cc.jsonl"), scored_only=False)
-    assert len(ds.samples) == 61
+    # invariant = "one harness, a 2nd unrelated plugin loads, full corpus,
+    # no cut" — NOT a pinned count (the corpus legitimately changes with
+    # each deep re-draft; assert against the live JSONL, not a literal).
+    cp = Path("corpus/llmops-cc/llmops-cc.jsonl")
+    raw = len([ln for ln in cp.read_text().splitlines() if ln.strip()])
+    ds = load_corpus(cp, scored_only=False)
+    assert len(ds.samples) == raw and raw > 0
     t = rust_cc(corpus="corpus/llmops-cc/llmops-cc.jsonl", epochs=3,
                 scored_only=False)
-    assert len(t.dataset) == 61  # one harness, 2nd plugin, all 4 kinds
+    assert len(t.dataset) == raw  # one harness, 2nd plugin, no fixture cut

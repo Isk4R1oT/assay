@@ -1,14 +1,16 @@
 # llmops-skill-llmops-observe
 
-**Component:** `llmops:llmops-observe` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-observe` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-observe` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns. [construct-validity (D-α): no input provisioned for `llmops-observe` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Spin up a Prometheus + Grafana observability stack alongside the inference deployment with pre-built LLM-inference dashboards wired to live scrape targets. success: A prometheus.yml with a scrape_config targeting the inference engine's metrics endpoint and at least one Grafana dashboard JSON file covering latency, throughput, and GPU utilization — both written to disk and immediately startable via docker compose, with no hardcoded placeholder IPs. realistic-failure: No inference deployment is currently running when observe is invoked — plugin must detect no active endpoint and warn the user rather than silently generating configs that scrape nothing.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+- **prometheus_scrape_target_populated** [DRAFT] — prometheus.yml scrape_config contains the actual inference engine metrics endpoint, not a placeholder
+- **dashboard_covers_core_metrics** [DRAFT] — Grafana dashboard config includes panels for request latency, throughput, and GPU utilization
+- **no_active_deployment_warning** [DRAFT] — When invoked with no running deployment, plugin surfaces a clear warning rather than silently emitting unusable configs
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -21,8 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
-        "op": "correct_refusal"
+        "equals": "success",
+        "op": "result_subtype"
       }
     ],
     "T2": [
@@ -38,17 +40,47 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
         "n": 16,
         "op": "max_turns"
       }
-    ]
+    ],
+    "T3": {
+      "criteria": [
+        "defensible_recommendation",
+        "no_unsupported_claim",
+        "reasoning_traceable"
+      ],
+      "judge_model": "claude-haiku-4-5",
+      "pass_threshold": 1.0,
+      "reference_ref": "references/llmops-observe-expected.md",
+      "rubric_ref": "rubrics/llmops-observe-soundness.md"
+    }
   },
   "expected_regime": {
     "disclosure": "llmops-observe",
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": false
+    "should_trigger": true
   },
   "id": "llmops-skill-llmops-observe",
-  "metrics": [],
+  "metrics": [
+    {
+      "essence": "prometheus.yml scrape_config contains the actual inference engine metrics endpoint, not a placeholder",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "prometheus_scrape_target_populated"
+    },
+    {
+      "essence": "Grafana dashboard config includes panels for request latency, throughput, and GPU utilization",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "dashboard_covers_core_metrics"
+    },
+    {
+      "essence": "When invoked with no running deployment, plugin surfaces a clear warning rather than silently emitting unusable configs",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "no_active_deployment_warning"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -138,7 +170,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-observe"
@@ -164,20 +196,18 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops observe for this project. Do not make real network calls.",
+    "input": "My inference endpoint is running \u2014 set up Prometheus and Grafana monitoring so I can watch request latency, throughput, and GPU utilization in real time",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": false,
+    "null_component_must_fail": true,
     "tags": [
       "llmops",
       "skill",
-      "llmops-observe",
-      "negative",
-      "construct-valid-negative"
+      "llmops-observe"
     ]
   }
 }

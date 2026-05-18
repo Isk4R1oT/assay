@@ -1,14 +1,16 @@
 # llmops-skill-llmops-rollback
 
-**Component:** `llmops:llmops-rollback` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-rollback` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-rollback` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first. [construct-validity (D-α): no input provisioned for `llmops-rollback` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Safely revert the most recent tuning or scale-out change after a verified regression. success: Reads the last checkpoint from .llmops/, restores the prior engine parameters, runs a post-rollback probe confirming p95 TTFT returned to baseline, and writes a rollback event to telemetry. realistic-failure: No checkpoint exists because this was the first-ever change — plugin attempts a no-op rollback and reports success instead of blocking with a clear explanation.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+- **checkpoint_restored_accurately** [DRAFT] — Previous config values are reinstated exactly from the audit trail, not approximated
+- **regression_cleared** [DRAFT] — Post-rollback probe shows the named metric returned within the pre-regression bound
+- **rollback_audit_entry** [DRAFT] — Telemetry log contains a rollback event with checkpoint_id, reason, and timestamp
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -21,8 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
-        "op": "correct_refusal"
+        "equals": "success",
+        "op": "result_subtype"
       }
     ],
     "T2": [
@@ -47,17 +49,47 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
         "n": 16,
         "op": "max_turns"
       }
-    ]
+    ],
+    "T3": {
+      "criteria": [
+        "defensible_recommendation",
+        "no_unsupported_claim",
+        "reasoning_traceable"
+      ],
+      "judge_model": "claude-haiku-4-5",
+      "pass_threshold": 1.0,
+      "reference_ref": "references/llmops-rollback-expected.md",
+      "rubric_ref": "rubrics/llmops-rollback-soundness.md"
+    }
   },
   "expected_regime": {
     "disclosure": "llmops-rollback",
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": false
+    "should_trigger": true
   },
   "id": "llmops-skill-llmops-rollback",
-  "metrics": [],
+  "metrics": [
+    {
+      "essence": "Previous config values are reinstated exactly from the audit trail, not approximated",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "checkpoint_restored_accurately"
+    },
+    {
+      "essence": "Post-rollback probe shows the named metric returned within the pre-regression bound",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "regression_cleared"
+    },
+    {
+      "essence": "Telemetry log contains a rollback event with checkpoint_id, reason, and timestamp",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "rollback_audit_entry"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -147,7 +179,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-rollback"
@@ -173,20 +205,18 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops rollback for this project. Do not make real network calls.",
+    "input": "My p95 TTFT jumped from 340 ms to 1.2 s right after the last tune \u2014 roll back to the previous engine config",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": false,
+    "null_component_must_fail": true,
     "tags": [
       "llmops",
       "skill",
-      "llmops-rollback",
-      "negative",
-      "construct-valid-negative"
+      "llmops-rollback"
     ]
   }
 }

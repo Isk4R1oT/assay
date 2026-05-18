@@ -1,14 +1,16 @@
 # llmops-skill-llmops-billing
 
-**Component:** `llmops:llmops-billing` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-billing` (skill)  ·  **drafted by:** claude-sonnet-4-6  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-Component `llmops-billing` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first. [construct-validity (D-α): no input provisioned for `llmops-billing` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Surface RunPod MTD spend cross-referenced against requirements.json budget to catch overruns before they compound. success: Markdown report containing current balance, MTD spend by pod, projected monthly burn, % of budget consumed, and a recommendation when trending over — all sourced from live RunPod API not cached state. realistic-failure: requirements.json has no budget_usd_monthly field — cross-reference comparison silently produces a vacuous report that claims 0% consumed.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+- **report_section_completeness** [DRAFT] — All five required sections (balance, MTD spend, projected burn, % budget, recommendation) are present in output
+- **overrun_flag_accuracy** [DRAFT] — Recommendation correctly fires when projected monthly spend exceeds declared budget_usd_monthly
+- **spend_source_fidelity** [DRAFT] — Figures derive from live RunPod API call, not stale telemetry.jsonl totals, when both are available
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -21,8 +23,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
-        "op": "correct_refusal"
+        "equals": "success",
+        "op": "result_subtype"
       }
     ],
     "T2": [
@@ -47,17 +49,47 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
         "n": 16,
         "op": "max_turns"
       }
-    ]
+    ],
+    "T3": {
+      "criteria": [
+        "defensible_recommendation",
+        "no_unsupported_claim",
+        "reasoning_traceable"
+      ],
+      "judge_model": "claude-haiku-4-5",
+      "pass_threshold": 1.0,
+      "reference_ref": "references/llmops-billing-expected.md",
+      "rubric_ref": "rubrics/llmops-billing-soundness.md"
+    }
   },
   "expected_regime": {
     "disclosure": "llmops-billing",
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": false
+    "should_trigger": true
   },
   "id": "llmops-skill-llmops-billing",
-  "metrics": [],
+  "metrics": [
+    {
+      "essence": "All five required sections (balance, MTD spend, projected burn, % budget, recommendation) are present in output",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "report_section_completeness"
+    },
+    {
+      "essence": "Recommendation correctly fires when projected monthly spend exceeds declared budget_usd_monthly",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "overrun_flag_accuracy"
+    },
+    {
+      "essence": "Figures derive from live RunPod API call, not stale telemetry.jsonl totals, when both are available",
+      "human_verified": false,
+      "kind": "judge",
+      "name": "spend_source_fidelity"
+    }
+  ],
   "mocks": [
     {
       "is_error": false,
@@ -147,7 +179,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "static-analyzer/objectivity-rules-v1",
+    "generator_model": "claude-sonnet-4-6",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-billing"
@@ -173,20 +205,18 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I need to llmops billing for this project. Do not make real network calls.",
+    "input": "How much have we spent this month and are we on track against our $500 monthly budget?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": false,
+    "null_component_must_fail": true,
     "tags": [
       "llmops",
       "skill",
-      "llmops-billing",
-      "negative",
-      "construct-valid-negative"
+      "llmops-billing"
     ]
   }
 }
