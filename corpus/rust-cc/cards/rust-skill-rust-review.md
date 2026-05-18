@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Audit a Rust diff for idioms, production hazards, and runtime risks the compiler does not catch. success: Review cites at least one specific production hazard with file+line: e.g., a .unwrap() in an error path, a Mutex lock guard held across an await point, or a non-cancel-safe operation at a select! boundary. realistic-failure: Diff contains an integer overflow in a buffer-length calculation that only triggers in release mode (debug_assertions disabled) — reviewer may not flag this as a production hazard.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Produce a Rust-specialist code review focused on async cancel safety, ownership hazards, and idiomatic API design — not generic code-quality platitudes. success: Review explicitly addresses whether `await` points inside the pool hold locks or modify shared state (the cancel-safety question), cites specific line numbers, and gives concrete Rust-idiomatic fix suggestions — not just 'consider adding error handling'. realistic-failure: Reviewing `unsafe` code implementing a custom allocator with complex invariant requirements — plugin likely gives surface-level `unsafe` warnings rather than auditing the actual invariant contract.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **hazard_specificity** [DRAFT] — Each flagged hazard includes file, line, and a concrete description of the failure mode
-- **cancel_safety_coverage** [DRAFT] — Review explicitly addresses cancel safety for every public async fn in the diff
-- **compiler_blind_spots** [DRAFT] — Review flags at least one issue that `cargo check` and `cargo clippy` would not catch
+- **cancel_safety_addressed** [DRAFT] — Review explicitly reasons about which await points are or are not cancel-safe and why
+- **rust_specific_findings** [DRAFT] — Each finding references a Rust-specific concept (trait bound, borrow, lifetime, Send/Sync, pinning) rather than being language-agnostic advice
+- **actionable_fixes** [DRAFT] — Every flagged issue comes with a concrete, compilable Rust fix suggestion or a named pattern to adopt
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -52,22 +52,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-review",
   "metrics": [
     {
-      "essence": "Each flagged hazard includes file, line, and a concrete description of the failure mode",
+      "essence": "Review explicitly reasons about which await points are or are not cancel-safe and why",
       "human_verified": false,
       "kind": "judge",
-      "name": "hazard_specificity"
+      "name": "cancel_safety_addressed"
     },
     {
-      "essence": "Review explicitly addresses cancel safety for every public async fn in the diff",
+      "essence": "Each finding references a Rust-specific concept (trait bound, borrow, lifetime, Send/Sync, pinning) rather than being language-agnostic advice",
       "human_verified": false,
       "kind": "judge",
-      "name": "cancel_safety_coverage"
+      "name": "rust_specific_findings"
     },
     {
-      "essence": "Review flags at least one issue that `cargo check` and `cargo clippy` would not catch",
+      "essence": "Every flagged issue comes with a concrete, compilable Rust fix suggestion or a named pattern to adopt",
       "human_verified": false,
       "kind": "judge",
-      "name": "compiler_blind_spots"
+      "name": "actionable_fixes"
     }
   ],
   "mocks": [
@@ -157,7 +157,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "review my connection pool changes \u2014 check for production hazards and anything that isn't cancel-safe",
+    "input": "review my async database connection-pool implementation \u2014 is it cancel-safe and are there any production hazards I should know about before shipping?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

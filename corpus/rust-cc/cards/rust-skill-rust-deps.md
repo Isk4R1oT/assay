@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Add, upgrade, or resolve Cargo dependencies with correct version specs and feature flags. success: Cargo.toml gains `tokio = { version = "1", features = ["full"] }` (or a precise feature list), `cargo check` passes after the change, and no duplicate tokio versions appear in `cargo tree`. realistic-failure: Adding a crate that introduces a transitive dependency conflict with an already-pinned version — deps skill alone cannot resolve this without spawning dep-doctor.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Diagnose and resolve Cargo dependency conflicts, add crates with correct version constraints and feature flags, and keep Cargo.toml and Cargo.lock consistent. success: Response identifies the transitive dependency causing the version split, proposes a concrete `[dependencies]` or `[patch]` edit that would unify the versions, and the proposed Cargo.toml change parses as valid TOML with a coherent semver constraint. realistic-failure: User asks to add a very new crate (published within the last month) whose exact API or features the model has not seen in training — the plugin may emit an incorrect feature flag or non-existent version number.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **toml_correctness** [DRAFT] — Generated Cargo.toml addition uses correct TOML syntax with precise version constraint and features list
-- **post_add_green** [DRAFT] — cargo check exits 0 immediately after the dependency is added without manual intervention
-- **no_version_duplication** [DRAFT] — cargo tree shows no duplicate major versions of the newly added crate
+- **conflict_root_cause_accuracy** [DRAFT] — Identified transitive chain matches what `cargo tree -d` actually reports for the dependency split
+- **toml_validity** [DRAFT] — Proposed Cargo.toml edits parse as valid TOML and `cargo check` succeeds after applying them
+- **feature_flag_correctness** [DRAFT] — Suggested crate feature names exist in the crate's published Cargo.toml on crates.io
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -52,22 +52,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-deps",
   "metrics": [
     {
-      "essence": "Generated Cargo.toml addition uses correct TOML syntax with precise version constraint and features list",
+      "essence": "Identified transitive chain matches what `cargo tree -d` actually reports for the dependency split",
       "human_verified": false,
       "kind": "judge",
-      "name": "toml_correctness"
+      "name": "conflict_root_cause_accuracy"
     },
     {
-      "essence": "cargo check exits 0 immediately after the dependency is added without manual intervention",
+      "essence": "Proposed Cargo.toml edits parse as valid TOML and `cargo check` succeeds after applying them",
       "human_verified": false,
       "kind": "judge",
-      "name": "post_add_green"
+      "name": "toml_validity"
     },
     {
-      "essence": "cargo tree shows no duplicate major versions of the newly added crate",
+      "essence": "Suggested crate feature names exist in the crate's published Cargo.toml on crates.io",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_version_duplication"
+      "name": "feature_flag_correctness"
     }
   ],
   "mocks": [
@@ -157,7 +157,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "add the tokio crate with the full feature set so I can use the async runtime, TCP listeners, and timers",
+    "input": "cargo tree shows two versions of serde \u2014 1.0.152 and 1.0.197 \u2014 why, and how do I collapse them?",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

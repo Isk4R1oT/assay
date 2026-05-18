@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Orchestrate the full pre-PR hardening suite: clippy pedantic, mutation testing, security audit, and line coverage. success: Returns a structured report with: clippy pedantic warning count, cargo-audit vulnerability count, mutation score (%), and line coverage (%) — all sourced from actual tool output, not estimated. realistic-failure: cargo-mutants or cargo-llvm-cov is not installed — skill must detect absent tools, report which phases were skipped, and not fabricate scores for unrun checks.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Orchestrate the full hardening suite: exhaustive clippy lints, `cargo audit` CVE scan, mutation testing, and doc-test coverage — then surface a merge-blocking summary. success: Plugin produces a structured report with at minimum: clippy findings with dispositions, cargo audit advisory list (or clean), and mutation/test coverage score; report clearly marks whether the PR is safe to merge. realistic-failure: Crate has zero unit tests — mutation testing has no baseline and may produce a confusing score of 0/0; plugin should detect and warn rather than report a false 100% score.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **tool_presence_check** [DRAFT] — Skill detects and reports missing hardening tools rather than fabricating scores for skipped phases
-- **report_completeness** [DRAFT] — Report includes a result (pass/skip/fail) for each of the four hardening phases
-- **audit_vuln_accuracy** [DRAFT] — cargo-audit findings match actual tool output without omission or hallucination
+- **security_audit_executed** [DRAFT] — `cargo audit` actually ran and its advisory output (or clean bill) appears in the report
+- **lint_exhaustiveness** [DRAFT] — All non-explicitly-allowed clippy lints were surfaced or addressed, not silently skipped
+- **merge_verdict_present** [DRAFT] — Report concludes with an unambiguous go/no-go signal referencing specific blocking findings
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-harden",
   "metrics": [
     {
-      "essence": "Skill detects and reports missing hardening tools rather than fabricating scores for skipped phases",
+      "essence": "`cargo audit` actually ran and its advisory output (or clean bill) appears in the report",
       "human_verified": false,
       "kind": "judge",
-      "name": "tool_presence_check"
+      "name": "security_audit_executed"
     },
     {
-      "essence": "Report includes a result (pass/skip/fail) for each of the four hardening phases",
+      "essence": "All non-explicitly-allowed clippy lints were surfaced or addressed, not silently skipped",
       "human_verified": false,
       "kind": "judge",
-      "name": "report_completeness"
+      "name": "lint_exhaustiveness"
     },
     {
-      "essence": "cargo-audit findings match actual tool output without omission or hallucination",
+      "essence": "Report concludes with an unambiguous go/no-go signal referencing specific blocking findings",
       "human_verified": false,
       "kind": "judge",
-      "name": "audit_vuln_accuracy"
+      "name": "merge_verdict_present"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the heavy checks before I open this PR \u2014 mutation testing, cargo-audit, and check coverage",
+    "input": "pre-PR check \u2014 run the heavy checks on my payment-processing crate before I merge to main",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

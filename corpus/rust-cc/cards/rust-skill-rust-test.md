@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Run cargo nextest and surface failing tests with error context sufficient to diagnose each failure. success: Returns nextest JSON output parsed into: total/passed/failed counts, failing test names, and the specific assertion failure or panic that caused each failure — not just aggregate counts. realistic-failure: A flaky test fails on this run but has a history of intermittent failures — the skill may incorrectly attribute the flaky failure to the user's refactor without noting the test's flakiness history.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Execute cargo nextest/test with JSON output parsed back into structured conversation feedback. success: Agent returns named failing tests with their error messages and distinguishes compile failures from test failures — not a raw terminal dump that leaves interpretation to the user. realistic-failure: Tests that require a running Postgres or Redis container will surface as 'connection refused' panics — plugin runs them anyway and may misclassify the failure as a logic bug rather than a missing fixture.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **failure_detail_completeness** [DRAFT] — Each failing test's output includes the specific assertion failure or panic message, not just the test name
-- **nextest_json_parsed** [DRAFT] — Results are derived from nextest JSON output, not scraped from human-readable terminal text
-- **test_count_accuracy** [DRAFT] — Reported pass/fail counts match actual nextest JSON summary exactly
+- **failure_attribution** [DRAFT] — Failing test names and their panic messages are individually identified, not just a pass/fail count
+- **error_class_discrimination** [DRAFT] — Compile errors vs test-logic failures vs setup failures are reported as distinct categories
+- **json_parse_fidelity** [DRAFT] — Structured nextest JSON output is consumed — raw ANSI terminal text is not forwarded verbatim to the user
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-test",
   "metrics": [
     {
-      "essence": "Each failing test's output includes the specific assertion failure or panic message, not just the test name",
+      "essence": "Failing test names and their panic messages are individually identified, not just a pass/fail count",
       "human_verified": false,
       "kind": "judge",
-      "name": "failure_detail_completeness"
+      "name": "failure_attribution"
     },
     {
-      "essence": "Results are derived from nextest JSON output, not scraped from human-readable terminal text",
+      "essence": "Compile errors vs test-logic failures vs setup failures are reported as distinct categories",
       "human_verified": false,
       "kind": "judge",
-      "name": "nextest_json_parsed"
+      "name": "error_class_discrimination"
     },
     {
-      "essence": "Reported pass/fail counts match actual nextest JSON summary exactly",
+      "essence": "Structured nextest JSON output is consumed \u2014 raw ANSI terminal text is not forwarded verbatim to the user",
       "human_verified": false,
       "kind": "judge",
-      "name": "test_count_accuracy"
+      "name": "json_parse_fidelity"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "run the tests and show me what's failing after my refactor \u2014 I want to know if I broke anything",
+    "input": "Run the tests and tell me if anything broke after my refactor",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

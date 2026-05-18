@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Run cargo check/clippy with JSON output and surface errors ranked by priority as the lightweight first diagnostic pass. success: Plugin runs `cargo check --message-format=json`, parses output, and returns a ranked, deduplicated error list with file/line references — without attempting any fixes. realistic-failure: Project uses a proc-macro crate that emits errors during expansion — diagnostic ranking becomes unreliable because the root error is buried under cascading macro errors.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Run cargo check + clippy with JSON output, parse diagnostics, and return a ranked, prioritised error list the agent can act on. success: Response contains a structured list of compiler errors/warnings ordered by frequency or severity, each with file path, line number, and error code — not a raw dump. realistic-failure: Invoked in a workspace subdirectory where Cargo.toml lives two levels up — the check may silently report 'no errors' instead of discovering the workspace root.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **error_completeness** [DRAFT] — All compiler errors present in JSON output are surfaced, none silently dropped
-- **ranking_signal_quality** [DRAFT] — Root-cause errors ranked ahead of cascading downstream errors
-- **no_fix_side_effects** [DRAFT] — Check-only run produces no file modifications
+- **diagnostic_parse_fidelity** [DRAFT] — All error codes and line numbers in the response match what `cargo check --message-format json` actually emits
+- **ranking_coherence** [DRAFT] — Errors are ordered by a stated, consistent criterion (frequency, severity, or dependency order) rather than emitted in raw compiler order
+- **actionability** [DRAFT] — Every listed error includes enough context (file, line, error code) for an agent to locate and attempt a fix without re-running cargo
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-check",
   "metrics": [
     {
-      "essence": "All compiler errors present in JSON output are surfaced, none silently dropped",
+      "essence": "All error codes and line numbers in the response match what `cargo check --message-format json` actually emits",
       "human_verified": false,
       "kind": "judge",
-      "name": "error_completeness"
+      "name": "diagnostic_parse_fidelity"
     },
     {
-      "essence": "Root-cause errors ranked ahead of cascading downstream errors",
+      "essence": "Errors are ordered by a stated, consistent criterion (frequency, severity, or dependency order) rather than emitted in raw compiler order",
       "human_verified": false,
       "kind": "judge",
-      "name": "ranking_signal_quality"
+      "name": "ranking_coherence"
     },
     {
-      "essence": "Check-only run produces no file modifications",
+      "essence": "Every listed error includes enough context (file, line, error code) for an agent to locate and attempt a fix without re-running cargo",
       "human_verified": false,
       "kind": "judge",
-      "name": "no_fix_side_effects"
+      "name": "actionability"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "how bad is it \u2014 I just refactored the event loop and I'm not sure what's broken",
+    "input": "how bad is it? I just merged a big refactor, show me the errors ranked by how many files they hit",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16

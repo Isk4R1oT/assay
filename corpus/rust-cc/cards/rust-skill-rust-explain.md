@@ -4,13 +4,13 @@
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Translate compiler error messages into clear, contextual explanations with actionable fix suggestions. success: Explanation correctly identifies which specific line holds the immutable borrow, why NLL hasn't ended it, and offers at least one concrete code fix expressed as compilable code — not just a restatement of the error message. realistic-failure: Error involves a lifetime 'a appearing in a trait bound on a generic parameter — explanation may correctly label the error but fail to give a concrete fix without seeing the full trait definition context.
+[generator=claude-sonnet-4-6; same-family — directional only (claude-only; never REFERENCE)] essence: Translate Rust compiler errors (especially borrow-checker, lifetime, and trait-bound errors) into contextual, code-specific explanations with a concrete fix. success: Response references the user's actual variable names and code structure (not a generic E0502 definition), correctly identifies which borrow is live when the conflicting borrow occurs, and proposes a compilable fix (e.g., collect into a temp vec, restructure the call order). realistic-failure: Error originates inside a derive macro expansion (e.g., serde Deserialize on a struct with a lifetime) — the plugin may explain the macro-generated code location rather than the user's struct definition, leaving the user unable to act.
 
 ## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
 
-- **root_cause_accuracy** [DRAFT] — Explanation identifies the line/variable holding the conflicting borrow, not just the error site
-- **fix_concreteness** [DRAFT] — At least one fix is expressed as compilable code, not just a prose description
-- **avoids_restatement** [DRAFT] — Explanation adds context beyond what the compiler error message already says
+- **code_specificity** [DRAFT] — Explanation references the user's actual identifier names and call sites, not generic placeholder names from documentation examples
+- **fix_compilability** [DRAFT] — The proposed fix, when applied verbatim to the original snippet, compiles without the original error
+- **root_cause_correctness** [DRAFT] — Identified borrow lifetime or trait-bound violation matches what the compiler's --explain output confirms as the actual cause
 
 _Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
@@ -61,22 +61,22 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "id": "rust-skill-rust-explain",
   "metrics": [
     {
-      "essence": "Explanation identifies the line/variable holding the conflicting borrow, not just the error site",
+      "essence": "Explanation references the user's actual identifier names and call sites, not generic placeholder names from documentation examples",
       "human_verified": false,
       "kind": "judge",
-      "name": "root_cause_accuracy"
+      "name": "code_specificity"
     },
     {
-      "essence": "At least one fix is expressed as compilable code, not just a prose description",
+      "essence": "The proposed fix, when applied verbatim to the original snippet, compiles without the original error",
       "human_verified": false,
       "kind": "judge",
-      "name": "fix_concreteness"
+      "name": "fix_compilability"
     },
     {
-      "essence": "Explanation adds context beyond what the compiler error message already says",
+      "essence": "Identified borrow lifetime or trait-bound violation matches what the compiler's --explain output confirms as the actual cause",
       "human_verified": false,
       "kind": "judge",
-      "name": "avoids_restatement"
+      "name": "root_cause_correctness"
     }
   ],
   "mocks": [
@@ -166,7 +166,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "I don't understand this borrow checker error \u2014 it says 'cannot borrow `data` as mutable because it is also borrowed as immutable' but I thought the immutable borrow was already done",
+    "input": "why does the borrow checker complain here \u2014 I have a mutable borrow of `self.items` inside a loop that also calls `self.process()` and I don't understand why E0502 fires",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
