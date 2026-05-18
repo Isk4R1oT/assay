@@ -1,10 +1,16 @@
 # llmops-skill-llmops-observe
 
-**Component:** `llmops:llmops-observe` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-observe` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Grafana is accessible and live-tailing metrics from the endpoint (latency, queue depth, VRAM, GPU util).
+Component `llmops-observe` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns. [construct-validity (D-α): no input provisioned for `llmops-observe` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -15,12 +21,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "inference-stack/docker-compose.yml"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -43,9 +45,10 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "llmops-skill-llmops-observe",
+  "metrics": [],
   "mocks": [
     {
       "is_error": false,
@@ -135,7 +138,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "static-analyzer/objectivity-rules-v1",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-observe"
@@ -161,18 +164,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "Set up Prometheus and Grafana dashboards to monitor the endpoint.",
+    "input": "I need to llmops observe for this project. Do not make real network calls.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "llmops",
       "skill",
-      "llmops-observe"
+      "llmops-observe",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

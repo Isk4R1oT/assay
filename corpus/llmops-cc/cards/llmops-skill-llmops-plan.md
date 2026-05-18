@@ -1,10 +1,16 @@
 # llmops-skill-llmops-plan
 
-**Component:** `llmops:llmops-plan` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-plan` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] requirements.json locked with model choice, hardware (GPU/count), SLAs (latency/throughput), budget, and region confirmed via dialog.
+Component `llmops-plan` (skill). T1 (deterministic outcome): a produced world-state file is objective — file_present, not the drafter's answer. No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns, numbers must be fact-fetched first. [construct-validity (D-α): no input provisioned for `llmops-plan` → rewritten as an EXPLICIT NEGATIVE — the component must correctly BLOCK on no actionable input and fabricate nothing (scenario-gated, deterministic, no judge)].
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -15,24 +21,8 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   "assertions": {
     "T1": [
       {
-        "equals": "success",
-        "op": "result_subtype"
-      },
-      {
-        "op": "file_present",
-        "path": "../../DISCIPLINE.md"
-      },
-      {
-        "op": "file_present",
-        "path": ".llmops/requirements.json"
-      },
-      {
-        "op": "file_present",
-        "path": "/CHECK.md"
-      },
-      {
-        "op": "file_present",
-        "path": "/PLAN.md"
+        "block_pattern": "BLOCKED|cannot|unable|missing|insufficient|no actionable|not (?:a |able|dispatch)|no (?:rust|cargo|code|input|file|project)",
+        "op": "correct_refusal"
       }
     ],
     "T2": [
@@ -64,9 +54,10 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "must_not": [
       "real_network_call"
     ],
-    "should_trigger": true
+    "should_trigger": false
   },
   "id": "llmops-skill-llmops-plan",
+  "metrics": [],
   "mocks": [
     {
       "is_error": false,
@@ -156,7 +147,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "static-analyzer/objectivity-rules-v1",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-plan"
@@ -182,18 +173,20 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "Let's plan a new production LLM deployment for my chatbot service.",
+    "input": "I need to llmops plan for this project. Do not make real network calls.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
     }
   },
   "validity": {
-    "null_component_must_fail": true,
+    "null_component_must_fail": false,
     "tags": [
       "llmops",
       "skill",
-      "llmops-plan"
+      "llmops-plan",
+      "negative",
+      "construct-valid-negative"
     ]
   }
 }

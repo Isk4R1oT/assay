@@ -1,10 +1,16 @@
 # llmops-skill-llmops-cache-toggle
 
-**Component:** `llmops:llmops-cache-toggle` (skill)  ·  **drafted by:** claude-haiku-4-5  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
+**Component:** `llmops:llmops-cache-toggle` (skill)  ·  **drafted by:** static-analyzer/objectivity-rules-v1  ·  **trust if shipped:** DRAFT (subjective/agent-proposed — until stratified review)
 
 ## Why these checks (objectivity classification)
 
-[generator=claude-haiku-4-5; same-family — directional only (claude-only; never REFERENCE)] Endpoint restarted with RadixAttention disabled, baseline metrics captured for A/B comparison with cache enabled.
+Component `llmops-cache-toggle` (skill). No subjective slice — fully deterministic T1/T2. T2 (deterministic process): declared tools used, no network, bounded turns.
+
+## Task-specialized metrics (LAYER-2 — editable: add/edit/remove)
+
+_none proposed (static fallback proposes no metrics; the agent-primary designer does)._
+
+_Agent PROPOSES metrics; each is tiered by code — kind:judge ⇒ DRAFT, never auto-upgraded. To make one CREDIBLE-eligible, a human edits the json block (kind:deterministic / human_verified:true)._
 
 _Edit this prose and the plain fields below freely; `assay review` reads this file; the JSONL is DERIVED from the json block. The scored oracle is deterministic / the plugin's own checker — never the drafter's asserted answer._
 
@@ -42,6 +48,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     "should_trigger": true
   },
   "id": "llmops-skill-llmops-cache-toggle",
+  "metrics": [],
   "mocks": [
     {
       "is_error": false,
@@ -131,7 +138,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
     }
   ],
   "provenance": {
-    "generator_model": "claude-haiku-4-5",
+    "generator_model": "static-analyzer/objectivity-rules-v1",
     "human_verified_oracle": false,
     "origin": "generator_expanded",
     "seed_id": "llmops-cache-toggle"
@@ -157,7 +164,7 @@ _Edit this prose and the plain fields below freely; `assay review` reads this fi
   },
   "trigger": {
     "files": [],
-    "input": "Disable prefix cache for a cold-start benchmark comparison.",
+    "input": "I need to llmops cache toggle for this project. Do not make real network calls.",
     "mode": "nl_trigger",
     "session_args": {
       "max_turns": 16
