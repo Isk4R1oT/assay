@@ -686,6 +686,18 @@ def construct_validity(fx: Fixture) -> tuple[bool, str]:
              POSITIVE artifact and is meant to act (should_trigger) — the
              D-α defect. Returned with a recorded reason; the caller MUST
              drop it (never silently score it 0)."""
+    # R5: a LAZY auto-NEGATIVE (undesigned static leftover the agent
+    # could have provisioned, flagged by negativize) is construct-INVALID
+    # — it must be a real provisioned scenario OR a *designed* no-input
+    # probe, never a refusal emitted by omission. Dropped WITH a reason,
+    # never shipped as a fake valid NEGATIVE.
+    if "lazy-negative" in fx.validity.tags:
+        return False, (
+            "construct-invalid (R5): lazy auto-NEGATIVE — no provisioned "
+            "input and not agent-designed. Must provision a real "
+            "specialized scenario (POSITIVE/JUDGE) OR be a DESIGNED "
+            "no-input probe; dropped, not faked."
+        )
     if _has_negative_oracle(fx):
         return True, "explicit NEGATIVE/BLOCK archetype"
     has_positive = any(e.get("op") in _POSITIVE_ARTIFACT_OPS
@@ -727,14 +739,22 @@ def negativize_unprovisioned(d: CaseDraft) -> CaseDraft:
     emit an explicit NEGATIVE' rule — coverage is preserved as a VALID
     negative instead of a construct-invalid positive. Compiler fixtures
     (they seed a real crate) and flows are untouched."""
-    if d.files or d.target_kind == "plugin_flow" or "negative" in d.tags:
+    # R1 (provision-first): an AGENT-PROVISIONED scenario is a real,
+    # plugin-specialized case — NEVER trivialise it into a refusal. It
+    # stays POSITIVE (G4 routes the subjective part to the judge).
+    if (d.files or d.target_kind == "plugin_flow" or "negative" in d.tags
+            or d.origin == "agent_drafted"):
         return d
     if not any(op.get("op") in _POSITIVE_ARTIFACT_OPS for op in d.t1):
         return d
     return replace(
         d,
         t1=({"op": "correct_refusal", "block_pattern": _BLOCK_PATTERN},),
-        tags=(*d.tags, "negative", "construct-valid-negative"),
+        # NOT a *designed* no-input probe — an UNDESIGNED static leftover
+        # the agent could have provisioned. Flagged `lazy-negative` so the
+        # construct-validity gate REJECTS it with a reason (R5), never
+        # ships it as a fake valid NEGATIVE.
+        tags=(*d.tags, "negative", "lazy-negative"),
         # NEGATIVE/BLOCK is the negative archetype — null-exempt by the
         # EXISTING policy (antigaming.py / PROJECT.md §8.3), exactly like
         # the near-miss/blocked seeds. Its discriminative power is the
