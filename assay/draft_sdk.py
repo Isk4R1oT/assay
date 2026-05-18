@@ -53,6 +53,44 @@ _PROMPT = (
 )
 
 
+def _batches(items: list, size: int) -> list[list]:
+    """Pure: split into fixed-size chunks (DEEP-EVAL-PLAN G1). A big plugin
+    in ONE call overruns the model's output and the JSON truncates — every
+    proposal is then lost. Chunking keeps each batch's JSON parseable."""
+    size = max(1, size)
+    return [items[i : i + size] for i in range(0, len(items), size)]
+
+
+def _parse_proposals(text: str) -> dict[str, dict]:
+    """Pure, tolerant, PER-BATCH extraction. A truncated batch parses to
+    `{}` LOCALLY — it must never nuke the whole run (that was Bug A)."""
+    s, e = text.find("{"), text.rfind("}")
+    if s == -1 or e == -1 or e < s:
+        return {}
+    try:
+        parsed = json.loads(text[s : e + 1])
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+    return {k: dict(v) for k, v in parsed.items() if isinstance(v, dict)}
+
+
+async def _query_text(prompt: str, opts: ClaudeAgentOptions) -> tuple[str, float]:
+    """The METERED SDK boundary (the only I/O seam — mocked $0 in tests).
+    Returns (assistant_text, cost_usd)."""
+    out: list[str] = []
+    cost = 0.0
+    async for msg in query(prompt=prompt, options=opts):
+        if isinstance(msg, AssistantMessage):
+            for b in msg.content:
+                if isinstance(b, TextBlock):
+                    out.append(b.text)
+        elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
+            cost = float(msg.total_cost_usd)
+    return "\n".join(out), cost
+
+
 async def run_generator(
     manifest: PluginManifest, generator_model: str
 ) -> dict[str, dict[str, str]]:
@@ -66,10 +104,6 @@ async def run_generator(
             purpose = f"{d.get('name', manifest.name)}: {d.get('description', '')}"
         except (json.JSONDecodeError, OSError):
             purpose = manifest.name
-    listing = f"PLUGIN PURPOSE: {purpose}\n\nCOMPONENTS:\n" + "\n".join(
-        f"- {c.scoped} ({c.kind}): {c.trigger_phrase[:160]}"
-        for c in manifest.components
-    )
     from assay import budget
 
     _DRAFTER_CAP = 2.0
@@ -82,42 +116,63 @@ async def run_generator(
             f"${budget.ceiling():.0f} ceiling — drafter NOT run"
         )
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-    opts = ClaudeAgentOptions(
-        model=generator_model,
-        max_turns=2,
-        max_budget_usd=_DRAFTER_CAP,
-        cwd=str(manifest.root),
-        permission_mode="bypassPermissions",
-        setting_sources=["project"],
-        env=env,
-    )
-    out: list[str] = []
-    cost = 0.0
+    batch_size = max(1, int(os.environ.get("ASSAY_DRAFT_BATCH", "10") or "10"))
+    batches = _batches(list(manifest.components), batch_size)
+
+    merged: dict[str, dict] = {}
+    total_cost = 0.0
+    missing: list[int] = []
+    raw: list[str] = []
+
+    def _opts() -> ClaudeAgentOptions:
+        return ClaudeAgentOptions(
+            model=generator_model, max_turns=2,
+            max_budget_usd=max(0.01, _DRAFTER_CAP - total_cost),
+            cwd=str(manifest.root), permission_mode="bypassPermissions",
+            setting_sources=["project"], env=env)
+
     try:
-        async for msg in query(prompt=_PROMPT + listing, options=opts):
-            if isinstance(msg, AssistantMessage):
-                for b in msg.content:
-                    if isinstance(b, TextBlock):
-                        out.append(b.text)
-            elif isinstance(msg, ResultMessage) and msg.total_cost_usd:
-                cost = float(msg.total_cost_usd)
+        for bi, batch in enumerate(batches):
+            if total_cost >= _DRAFTER_CAP:  # honest stop, never overspend
+                missing.append(bi)
+                continue
+            listing = (
+                f"PLUGIN PURPOSE: {purpose}\n\nCOMPONENTS:\n"
+                + "\n".join(f"- {c.scoped} ({c.kind}): "
+                            f"{c.trigger_phrase[:160]}" for c in batch))
+            text, cost = await _query_text(_PROMPT + listing, _opts())
+            total_cost += cost
+            raw.append(text[:2000])
+            parsed = _parse_proposals(text)
+            if not parsed and total_cost < _DRAFTER_CAP:
+                # retry ONCE, stricter (parse failure is surfaced, not
+                # silently swallowed as the whole-run {} used to be).
+                text2, cost2 = await _query_text(
+                    _PROMPT + listing + "\n\nReturn ONLY one strict minified "
+                    "JSON object keyed by the exact scoped name. No prose.",
+                    _opts())
+                total_cost += cost2
+                raw.append(text2[:2000])
+                parsed = _parse_proposals(text2)
+            if parsed:
+                merged.update(parsed)
+            else:
+                missing.append(bi)
     finally:
-        # record the REAL charge + drop the reservation atomically (even on
-        # error/abort — reservation never leaks).
         await budget.reconcile_release(
-            f"draft_sdk[{generator_model}]", _DRAFTER_CAP, cost)
-    text = "\n".join(out)
+            f"draft_sdk[{generator_model}]", _DRAFTER_CAP, total_cost)
+
     dbg = Path(".e2e/last_generator_raw.txt")
     if dbg.parent.exists():
-        dbg.write_text(text[:8000])
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end == -1:
-        return {}
-    try:
-        parsed = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return {}
-    return {k: dict(v) for k, v in parsed.items() if isinstance(v, dict)}
+        dbg.write_text("\n--BATCH--\n".join(raw)[:16000])
+    if missing:
+        # NEVER a silent total {}: surface unparseable batches loudly so a
+        # partial corpus is honest, not faked (DEEP-EVAL-PLAN G1 / §1).
+        import sys
+        print(f"[assay.draft_sdk] WARN: {len(missing)}/{len(batches)} "
+              f"generator batches unparseable (idx {missing}) — corpus is "
+              f"PARTIAL, not fabricated", file=sys.stderr)
+    return merged
 
 
 def can_draft_live() -> bool:
