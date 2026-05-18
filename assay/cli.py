@@ -139,6 +139,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     from assay.antigaming import antigaming_gate
     from assay.dataset import load_fixtures
+    from assay.isolation import answer_isolation_violations
 
     fixtures = load_fixtures(corpus)
     n_fx = len([f for f in fixtures if f.scored])
@@ -148,6 +149,16 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(p.dim("running deterministic validity + anti-gaming gates ($0, no API)…"))
     gates = list(phase1_deterministic_gates(plugin_root, evals_dir)) if evals_dir.exists() else []
     gates.append(antigaming_gate(fixtures))
+    # G5/R6 answer-isolation: a T3 answer-key readable by the SUT is the
+    # exact RDI break — HALT, never run a leaked fixture (never fake it).
+    iso = answer_isolation_violations(fixtures)
+    if iso:
+        for fid, why in iso[:5]:
+            print(f"{p.bullet()} answer-isolation {p.error('FAIL')} "
+                  f"{p.faint('· ' + fid + ': ' + why)}")
+        print(p.error("HALT — answer-key leakage (RDI). Fix the corpus; "
+                      "a leaked fixture's number is invalid (R6)."))
+        return 3
     halted = False
     for g in gates:
         tag = p.success("pass") if g.passed else p.error("FAIL")

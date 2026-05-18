@@ -85,6 +85,7 @@ def test_drifted_protocol_halts_the_run(tmp_path):
     (repo / "assay/score").mkdir(parents=True)
     for m in ("assay/schema.py", "assay/score/t1.py", "assay/score/t2.py",
               "assay/score/t3.py", "assay/score/negative.py",
+              "assay/isolation.py",
               "assay/stats.py", "assay/trust.py", "assay/validity.py",
               "assay/antigaming.py"):
         (repo / m).write_text(f"# {m}\n")

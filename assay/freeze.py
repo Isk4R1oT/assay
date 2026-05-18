@@ -24,6 +24,8 @@ _PROTOCOL_MODULES = [
     "assay/score/t3.py",
     "assay/score/negative.py",  # scenario-gated NEGATIVE oracle (decides
     #                             pass/fail ⇒ protocol; frozen + hashed)
+    "assay/isolation.py",       # answer-isolation + evaluator-stress gates
+    #                             (decide admissibility/trust floor ⇒ protocol)
     "assay/stats.py",
     "assay/trust.py",
     "assay/validity.py",
