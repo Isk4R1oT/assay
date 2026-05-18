@@ -50,7 +50,11 @@ def test_full_corpus_is_never_cut_by_the_parallel_path():
         [ln for ln in Path(_CORPUS).read_text().splitlines() if ln.strip()]
     )
     full = rust_cc(corpus=_CORPUS, scored_only=False)
-    assert len(full.dataset) == raw_lines == 41
+    # the invariant is "no fixture CUT vs the live source", not a pinned
+    # count — the corpus legitimately changes with each deep re-draft
+    # (construct-invalid fixtures are dropped-with-reason at draft time,
+    # never silently here). Assert against the actual JSONL, not a literal.
+    assert len(full.dataset) == raw_lines and raw_lines > 0
     scored = rust_cc(corpus=_CORPUS, scored_only=True)
     assert len(scored.dataset) < len(full.dataset)  # subset, never the run set
 
@@ -78,7 +82,10 @@ def test_fidelity_is_byte_identical_across_K(monkeypatch):
     # all three builds are exactly equal — concurrency changed nothing.
     assert len(set(builds)) == 1, f"K altered fidelity: {builds}"
     n_samples, epochs, _scorer = builds[0]
-    assert n_samples == 41          # full corpus, no fixture cut
+    raw_lines = len(
+        [ln for ln in Path(_CORPUS).read_text().splitlines() if ln.strip()]
+    )
+    assert n_samples == raw_lines and raw_lines > 0  # full corpus, no cut
     assert epochs == 5              # N≥5 epochs preserved (pass^k honesty)
 
 
