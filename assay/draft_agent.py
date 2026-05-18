@@ -221,9 +221,18 @@ def classify_checks(
     The scored T1 oracle is the plugin's OWN deterministic checker, a file,
     or an exit — NEVER the drafter's asserted answer (PROJECT.md §8.4)."""
     t1: list[dict[str, JsonValue]] = [{"op": "result_subtype", "equals": "success"}]
-    # T1 deterministic OUTCOME: a produced world-state file is objective.
-    for f in s.output_files:
-        t1.append({"op": "file_present", "path": f})
+    # T1 deterministic OUTCOME: a produced world-state file is objective —
+    # but ONLY for a non-subjective (deterministic-oracle) component.
+    # DEEP-EVAL-PLAN G4b: `s.output_files` is regex-extracted from the
+    # component BODY and includes files it merely READS (config/inputs),
+    # not artifacts it PRODUCES. Stamping `file_present` on a SUBJECTIVE /
+    # judge-routed fixture is a PHANTOM unprovisioned oracle that
+    # construct_validity then D-α-drops — gutting the deep scenarios we
+    # want. For subjective ⇒ NO file oracle: the T3 judge owns
+    # correctness, T2 owns deterministic discipline (the JUDGE archetype).
+    if not s.success_is_subjective:
+        for f in s.output_files:
+            t1.append({"op": "file_present", "path": f})
     # contested/subjective math gets NO T1 (DECISIONS §5) — it falls to T3.
 
     # T2 deterministic PROCESS over the trace ($0, NOT the judge).

@@ -35,13 +35,21 @@ def test_subjective_with_artifact_gets_BOTH_deterministic_and_judge():
     """The Bug-D case: a subjective-but-real scenario that DOES emit a
     report file must get deterministic sub-checks (R2) AND a T3 judge of
     the content (R3) — not just 'file exists'."""
-    t1, _t2, t3 = classify_checks(_sig(output_files=("REPORT.md",),
-                                       subjective=True))
+    t1, t2, t3 = classify_checks(_sig(output_files=("REPORT.md",),
+                                      subjective=True))
     assert t3 is not None, "subjective-with-artifact MUST be judged (Bug D)"
     assert {"rubric_ref", "reference_ref", "criteria", "judge_model"} <= set(t3)
-    ops = {e["op"] for e in t1}
-    assert "result_subtype" in ops and "file_present" in ops, \
-        "deterministic sub-checks KEPT (R2 — not replaced by the judge)"
+    t1ops = {e["op"] for e in t1}
+    t2ops = {e["op"] for e in t2}
+    # R2 (corrected by G4b): deterministic sub-checks for a JUDGED fixture
+    # live in T2 discipline (no provisioned file needed) — NOT a phantom
+    # unprovisioned T1 file_present (that was the D-α-drop bug). T1 is the
+    # bounded result gate; T3 owns correctness; T2 owns the discipline.
+    assert "result_subtype" in t1ops
+    assert "file_present" not in t1ops, \
+        "no phantom unprovisioned file oracle on a judged fixture (G4b)"
+    assert "tool_called" in t2ops, \
+        "deterministic discipline sub-checks KEPT in T2 (R2)"
 
 
 def test_subjective_without_artifact_still_judged_regression():
