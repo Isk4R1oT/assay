@@ -242,16 +242,24 @@ def classify_checks(
                    "citing_tool_glob": ["Bash", "mcp__*", "Read"]})
     t2.append({"op": "max_turns", "n": 16})
 
-    # T3 SUBJECTIVE slice ONLY, and only when success is not objectively
-    # decidable. judge_model placeholder is cross-family (asserted at run).
+    # DEEP-EVAL-PLAN G4 (Bug D / R2+R3): a subjective-but-real scenario
+    # gets the deterministic sub-checks ABOVE (R2 — result_subtype +
+    # file_present + fact_fetch_before_numbers, where they apply) AND a
+    # T3 judge of the CONTENT (R3) — EVEN when it emits an artifact (a
+    # report's mere existence ≠ its soundness). Purely-deterministic
+    # (not subjective) ⇒ T1-only, no judge. Judge is claude-only /
+    # directional (DECISIONS §10.5 — never auto-CREDIBLE) and a model
+    # string distinct from SUT (claude-opus-4-7) and the sonnet generator
+    # so generator≠judge≠SUT is not regressed; score_t3 / negative are
+    # reused UNCHANGED (the moat: the agent never defines the oracle).
     t3: dict[str, JsonValue] | None = None
-    if s.success_is_subjective and not s.output_files:
+    if s.success_is_subjective:
         t3 = {
             "rubric_ref": f"rubrics/{s.component.name}-soundness.md",
             "reference_ref": f"references/{s.component.name}-expected.md",
             "criteria": ["defensible_recommendation", "no_unsupported_claim",
                          "reasoning_traceable"],
-            "judge_model": "gemini-2.5-pro",
+            "judge_model": "claude-haiku-4-5",
             "pass_threshold": 1.0,
         }
     return t1, t2, t3
