@@ -565,26 +565,58 @@ def apply_proposals(
     construct-validity-gated fixture cards stay byte-for-byte deterministic —
     the agent NEVER defines the oracle (PROJECT.md §8.4 moat). Tolerant key
     mapping (model may key by scoped / bare / 'scoped (kind)' / 'scoped-kind')."""
-    prop_idx: dict[str, dict[str, object]] = {}
+    # DEEP-EVAL-PLAN G2 (Bug B): key on (kind, scoped), NEVER collapsed
+    # scoped. llmops registers every name as BOTH a skill and a
+    # slash_command; a scoped-only index/`comp_refs` collapses them and a
+    # draft silently borrows the wrong kind's proposal. Kind-qualified
+    # match wins; a kind-agnostic key is only a last-resort fallback.
+    def _kind_of(key: str) -> str | None:
+        m = re.search(r"\(([^)]*)\)\s*$", key)
+        if not m:
+            return None
+        kw = m.group(1).strip().lower().replace("-", "_").replace(" ", "_")
+        if "subagent" in kw or kw == "agent":
+            return "subagent"
+        if "slash" in kw or "command" in kw:
+            return "slash_command"
+        if "skill" in kw:
+            return "skill"
+        return None
+
+    prop_idx: dict[tuple[str | None, str], dict[str, object]] = {}
     for k, v in proposals.items():
-        paren = re.sub(r"\s*\([^)]*\)\s*$", "", str(k)).strip()
+        ks = str(k).strip()
+        kind = _kind_of(ks)
+        paren = re.sub(r"\s*\([^)]*\)\s*$", "", ks).strip()
         kindless = re.sub(
             r"[-_ ](?:skill|subagent|slash[-_ ]?command|command|agent)\s*$",
             "", paren, flags=re.IGNORECASE,
         ).strip()
-        for variant in (str(k).strip(), paren, kindless):
-            prop_idx.setdefault(variant, v)
-            prop_idx.setdefault(variant.split(":")[-1], v)
-    comp_refs = {c.scoped: c for c in manifest.components}
+        for b in {ks, paren, kindless, paren.split(":")[-1],
+                  kindless.split(":")[-1]}:
+            if kind is not None:
+                prop_idx.setdefault((kind, b), v)
+            prop_idx.setdefault((None, b), v)  # kind-agnostic last resort
+    comp_refs = {(c.kind, c.scoped): c for c in manifest.components}
     stamp = f"[generator={generator_model}; {directionality}]"
+
+    def _resolve(kind: str, ref: str, comp: str):
+        keys = (ref, ref.split(":")[-1], comp)
+        for kk in keys:                       # kind-qualified WINS
+            if (kind, kk) in prop_idx:
+                return prop_idx[(kind, kk)]
+        for kk in keys:                       # kind-agnostic fallback
+            if (None, kk) in prop_idx:
+                return prop_idx[(None, kk)]
+        return None
+
     out: list[CaseDraft] = []
     for d in base:
-        prop = (prop_idx.get(d.target_ref)
-                or prop_idx.get(d.target_ref.split(":")[-1])
-                or prop_idx.get(d.component))
+        prop = _resolve(d.target_kind, d.target_ref, d.component)
         if (prop and d.target_kind in ("skill", "subagent")
-                and d.target_ref in comp_refs
-                and d.component == comp_refs[d.target_ref].name):
+                and (d.target_kind, d.target_ref) in comp_refs
+                and d.component == comp_refs[(d.target_kind,
+                                              d.target_ref)].name):
             essence = str(prop.get("essence") or "").strip()
             fail = str(prop.get("failure_probe") or "").strip()
             why = str(prop.get("rationale") or d.rationale).strip()
