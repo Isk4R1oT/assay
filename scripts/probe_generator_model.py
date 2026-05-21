@@ -29,7 +29,7 @@ async def main() -> int:
                     init_model = dict(m.data).get("model")
                 if isinstance(m, ResultMessage):
                     cost = m.total_cost_usd
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             print(f"PROBE_EXC {type(exc).__name__}: {str(exc)[:200]}")
             return 2
         print(f"REQUESTED gpt-5 | INIT_MODEL {init_model} | COST {cost}")

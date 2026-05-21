@@ -5,6 +5,9 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # uv
 # uv.lock IS committed (reproducibility — PROJECT.md §8.1)
@@ -13,6 +16,9 @@ __pycache__/
 .assay-work/
 logs/
 *.eval
+
+# local GSD planning artifacts
+.llmops/
 
 # OS
 .DS_Store
